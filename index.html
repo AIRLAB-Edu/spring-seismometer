@@ -65,6 +65,16 @@
   .hint{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.5}
   input#nameInput{flex:1;min-width:150px}
 
+  /* 파일 이름 정하는 창 */
+  .dlg{position:fixed;inset:0;background:rgba(20,30,50,.28);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+  .dlg[hidden]{display:none}
+  .dlg-box{width:100%;max-width:440px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 12px 40px rgba(20,30,50,.18)}
+  .dlg-box h2{margin:0 0 12px;font-size:17px}
+  .dlg-box label{display:block;font-size:13px;color:var(--dim);margin-bottom:6px}
+  .fname{display:flex;align-items:center;gap:6px} .fname input{flex:1;font-size:15px;padding:9px 11px;min-width:0} .fname span{color:var(--dim)}
+  .dlg-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+  .warnv{color:#b45309}
+
   /* 비밀번호 화면: 뒤에는 뼈대(스켈레톤)만 보임 */
   body.locked > header, body.locked > #msg, body.locked > main{display:none}
   #gate{display:none}
@@ -124,6 +134,15 @@
   </ol>
 </header>
 <div id="msg" class="msg"></div>
+<div id="saveDlg" class="dlg" hidden>
+  <form class="dlg-box" id="saveForm">
+    <h2 id="saveTitle">파일로 저장</h2>
+    <label for="saveName">파일 이름</label>
+    <div class="fname"><input id="saveName" autocomplete="off"><span id="saveExt">.csv</span></div>
+    <p class="hint" id="saveHint"></p>
+    <div class="dlg-acts"><button type="button" id="saveCancel">취소</button><button class="primary" type="submit">저장</button></div>
+  </form>
+</div>
 
 <main>
   <div class="col">
@@ -163,7 +182,7 @@
   </div>
 
   <aside class="panel">
-    <div class="ph"><h2>저장된 기록</h2></div>
+    <div class="ph"><h2>저장된 기록</h2><button id="allBtn" disabled>전체 추출</button></div>
     <ul id="list"></ul>
     <div class="hint">기록은 이 컴퓨터의 이 브라우저 안에 저장돼요.</div>
   </aside>
@@ -383,7 +402,7 @@ const $ = id => document.getElementById(id);
 const BAUD = 115200, WINDOW_MS = 10000;
 const live = makeChart($('live'), { emptyText: '아두이노를 연결하면 여기에 흔들림이 그려져요' });
 const view = makeChart($('view'), { interactive: true, emptyText: '오른쪽 목록에서 기록을 눌러주세요' });
-let port = null, reader = null, loopDone = null, closing = false, gotData = false, noDataTimer = null, legacyShown = false;
+let port = null, reader = null, loopDone = null, closing = false, gotData = false, noDataTimer = null, legacyShown = false, skipFirst = false, lastT = null;
 let liveData = [], recording = null, t0 = null, records = [], selId = null;
 
 // ---------- 범례(색 버튼) ----------
@@ -486,7 +505,7 @@ async function connect(p) {
       try { await p.close(); await p.open({ baudRate: BAUD }); } catch (e2) { return openFailed(); }
     } else return openFailed();
   }
-  port = p; closing = false; gotData = false; legacyShown = false;
+  port = p; closing = false; gotData = false; legacyShown = false; skipFirst = true; lastT = null; t0 = null;
   setConnected(true); hideMsg();
   clearTimeout(noDataTimer);
   noDataTimer = setTimeout(() => {
@@ -530,8 +549,10 @@ async function readLoop() {
 }
 function handle(s) {
   if (!s) return;
+  if (skipFirst) { skipFirst = false; return; } // 연결 직후 첫 줄은 중간부터 잘려 있을 수 있어 버림
   const parts = s.split(/[,\s]+/).filter(Boolean).map(Number);
-  if (!parts.length || parts.some(isNaN)) return;
+  // 새 형식은 숫자 4개, 예전 형식은 1~2개. 그 밖의 줄은 깨진 줄이라 버림
+  if (!parts.length || parts.some(isNaN) || parts.length === 3 || parts.length > 4) return;
   if (!gotData) { gotData = true; hideMsg('nodata'); }
   let t, x = null, y = null, z;
   if (parts.length >= 4) [t, x, y, z] = parts;
@@ -542,7 +563,15 @@ function handle(s) {
       showMsg('info', '예전 아두이노 프로그램이에요.', '지금은 Z(위아래)만 보여요. 새 <b>seismometer.ino</b>를 아두이노에 올리면 X·Y·Z·크기를 모두 볼 수 있어요.', { key: 'legacy' });
     }
   }
-  if (t0 === null || t < t0 - 1000) { t0 = t; liveData = []; }
+  if (lastT !== null && t < lastT - 50) { // 시간이 뒤로 감 = 아두이노가 다시 시작됨
+    t0 = null; liveData = [];
+    if (recording) {
+      stopRec();
+      showMsg('warn', '아두이노가 다시 시작돼서 기록을 거기까지 저장했어요.', 'USB 케이블이 흔들리거나 전원이 잠깐 끊기면 이런 일이 생겨요. 이어서 기록하려면 「● 기록 시작」을 다시 눌러주세요.');
+    }
+  }
+  lastT = t;
+  if (t0 === null) { t0 = t; liveData = []; }
   const tr = t - t0, row = [tr, x, y, z, mag(x, y, z)];
   liveData.push(row);
   while (liveData.length && liveData[0][0] < tr - WINDOW_MS) liveData.shift();
@@ -587,7 +616,7 @@ async function stopRec() {
   $('recBtn').textContent = '● 기록 시작'; $('recInfo').textContent = ''; setStatus(port ? 'on' : '', connectedText()); setSteps();
   if (!r || r.data.length < 2) { showMsg('info', '기록이 너무 짧아서 저장하지 않았어요.', '「● 기록 시작」을 누르고 몇 초 지난 뒤에 멈춰주세요.'); return; }
   const now = new Date();
-  const name = $('nameInput').value.trim() || `${now.toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })} 기록`;
+  const name = $('nameInput').value.trim() || `${now.toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })} 기록`;
   const rec = { id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 6), name, created: now.toISOString(), data: r.data };
   await Store.put(rec); $('nameInput').value = '';
   await refresh(); select(rec.id);
@@ -607,6 +636,13 @@ function oscFreq(d, i) { // 위로 0을 지나는 순간을 세서 1초에 몇 �
   }
   return { pp: hi - lo, freq: cross.length >= 2 ? (cross.length - 1) / ((cross[cross.length - 1] - cross[0]) / 1000) : null };
 }
+function missingCount(d) { // 아두이노 시간 간격으로 빠진 값 세기 (보통 10ms 간격)
+  if (d.length < 3) return 0;
+  const dts = []; for (let i = 1; i < d.length; i++) dts.push(d[i][0] - d[i - 1][0]);
+  const med = dts.slice().sort((a, b) => a - b)[dts.length >> 1] || 10; let miss = 0;
+  for (const dt of dts) if (dt > med * 1.5) miss += Math.round(dt / med) - 1;
+  return miss;
+}
 function analyze(d) {
   const dur = (d[d.length - 1][0] - d[0][0]) / 1000;
   let maxM = 0; for (const p of d) if (p[4] > maxM) maxM = p[4];
@@ -618,7 +654,7 @@ function analyze(d) {
 // ---------- List / view ----------
 async function refresh() {
   records = (await Store.all()).map(r => ({ ...r, data: r.data.map(normRow) })).sort((a, b) => b.created.localeCompare(a.created));
-  const ul = $('list'); ul.innerHTML = '';
+  const ul = $('list'); ul.innerHTML = ''; $('allBtn').disabled = !records.length;
   if (!records.length) { ul.innerHTML = '<div class="empty">아직 기록이 없어요.<br>아두이노를 연결하고 「● 기록 시작」을 눌러보세요.</div>'; }
   for (const r of records) {
     const li = document.createElement('li'); if (r.id === selId) li.className = 'sel';
@@ -650,12 +686,13 @@ function select(id) {
   if (!r) { clearView(); refresh(); return; }
   selId = id; $('viewTitle').textContent = r.name;
   ['csvBtn', 'pngBtn', 'delBtn'].forEach(id => $(id).disabled = false);
-  const a = analyze(r.data), D = disp(r);
+  const a = analyze(r.data), D = disp(r), miss = missingCount(r.data);
   let amp = null; // 가장 크게 움직인 축의 진폭
   for (const s of SERIES.slice(0, 3)) { const v = amplitude(D, s.i); if (v != null && (!amp || v > amp.v)) amp = { v, name: s.name }; }
   $('recStats').innerHTML = `<b>${a.dur.toFixed(1)}</b>초 동안 · 가장 큰 흔들림 <b>${a.maxM.toFixed(1)}</b> mg` +
     (amp ? ` · 최대 진폭 <b>${amp.v.toFixed(amp.v < 1 ? 2 : 1)}</b> mm (${amp.name}축)` : D.ok ? '' : ' · 기록이 짧아 진폭은 계산할 수 없어요 (6초 이상 기록해 주세요)') +
-    (a.main && a.main.freq ? ` · 1초에 <b>${a.main.freq.toFixed(2)}</b>번 흔들림` : '');
+    (a.main && a.main.freq ? ` · 1초에 <b>${a.main.freq.toFixed(2)}</b>번 흔들림` : '') +
+    (miss ? ` · <b class="warnv">빠진 값 ${miss}개 (${(miss / (r.data.length + miss) * 100).toFixed(1)}%)</b>` : ' · 빠진 값 없음');
   setViewMode(viewMode);
   document.querySelectorAll('#list li').forEach((li, i) => li.classList.toggle('sel', records[i]?.id === id));
 }
@@ -668,15 +705,38 @@ function download(name, blob) {
 }
 const safe = s => s.replace(/[\\/:*?"<>|]/g, '_');
 const cell = v => v == null ? '' : v;
-$('csvBtn').onclick = () => { const r = cur(); if (!r) return;
+function askFileName(title, defName, ext, hint) { // 파일 이름을 고칠 수 있는 저장 창
+  return new Promise(res => {
+    const dlg = $('saveDlg'), inp = $('saveName');
+    $('saveTitle').textContent = title; $('saveExt').textContent = ext; $('saveHint').textContent = hint || '';
+    inp.value = defName; dlg.hidden = false; inp.focus(); inp.select();
+    const done = v => { dlg.hidden = true; $('saveForm').onsubmit = $('saveCancel').onclick = dlg.onkeydown = dlg.onclick = null; res(v); };
+    $('saveForm').onsubmit = e => { e.preventDefault(); done(safe(inp.value.trim().replace(new RegExp(ext.replace('.', '\\.') + '$', 'i'), '')) || defName); };
+    $('saveCancel').onclick = () => done(null);
+    dlg.onkeydown = e => { if (e.key === 'Escape') done(null); };
+    dlg.onclick = e => { if (e.target === dlg) done(null); };
+  });
+}
+const today = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+const CSV_COLS = '시간(초),X 가속도(mg),Y 가속도(mg),Z 가속도(mg),가속도 크기(mg),X 변위(mm),Y 변위(mm),Z 변위(mm),변위 크기(mm)';
+const csvQ = v => '"' + String(v).replace(/"/g, '""') + '"';
+function csvLines(r, prefix) {
   const dr = disp(r).rows;
-  const head = '\ufeff시간(초),X 가속도(mg),Y 가속도(mg),Z 가속도(mg),가속도 크기(mg),X 변위(mm),Y 변위(mm),Z 변위(mm),변위 크기(mm)\n';
-  const csv = head + r.data.map((p, j) => [(p[0] / 1000).toFixed(4), cell(p[1]), cell(p[2]), cell(p[3]), cell(p[4]), cell(dr[j][1]), cell(dr[j][2]), cell(dr[j][3]), cell(dr[j][4])].join(',')).join('\n');
-  download(safe(r.name) + '.csv', new Blob([csv], { type: 'text/csv' })); };
-$('pngBtn').onclick = () => { const r = cur(); if (!r) return;
+  return r.data.map((p, j) => prefix + [(p[0] / 1000).toFixed(4), cell(p[1]), cell(p[2]), cell(p[3]), cell(p[4]), cell(dr[j][1]), cell(dr[j][2]), cell(dr[j][3]), cell(dr[j][4])].join(','));
+}
+$('csvBtn').onclick = async () => { const r = cur(); if (!r) return;
+  const name = await askFileName('엑셀용 파일(CSV) 저장', safe(r.name), '.csv', '가속도(mg)와 움직인 거리(mm)가 함께 저장돼요.'); if (!name) return;
+  download(name + '.csv', new Blob(['﻿' + CSV_COLS + '\n' + csvLines(r, '').join('\n')], { type: 'text/csv' })); };
+$('pngBtn').onclick = async () => { const r = cur(); if (!r) return;
+  const name = await askFileName('그래프 그림 저장', safe(r.name) + (viewMode === 'disp' ? ' (진폭)' : ' (가속도)'), '.png', '지금 보고 있는 그래프가 그림으로 저장돼요.'); if (!name) return;
   view.st.legend = true; view.draw();
-  $('view').toBlob(b => download(safe(r.name) + (viewMode === 'disp' ? ' (진폭)' : ' (가속도)') + '.png', b));
+  $('view').toBlob(b => download(name + '.png', b));
   view.st.legend = false; view.draw(); };
+$('allBtn').onclick = async () => { if (!records.length) return;
+  const name = await askFileName('전체 기록 추출', `스프링지진계_전체기록_${today()}`, '.csv',
+    `기록 ${records.length}개를 엑셀 파일 하나에 모두 담아요. 브라우저 기록이 지워질 때를 대비해 가끔 저장해 두세요.`); if (!name) return;
+  const body = records.slice().reverse().map(r => csvLines(r, csvQ(r.name) + ',' + csvQ(new Date(r.created).toLocaleString('ko-KR')) + ',').join('\n')).join('\n');
+  download(name + '.csv', new Blob(['﻿기록 이름,기록 시각,' + CSV_COLS + '\n' + body], { type: 'text/csv' })); };
 
 renderLegends(); clearView(); setViewMode(viewMode);
 
@@ -694,6 +754,7 @@ function isAuthed() {
 function unlock() {
   document.body.classList.remove('locked'); $('gate').remove();
   startSerial(); Store.open().then(refresh);
+  try { navigator.storage?.persist?.(); } catch (e) {} // 브라우저가 기록을 함부로 지우지 않게 요청
 }
 $('gateForm').onsubmit = async e => {
   e.preventDefault();
