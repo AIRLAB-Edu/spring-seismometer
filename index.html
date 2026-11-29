@@ -61,13 +61,54 @@
   .hint{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.5}
   input#nameInput{flex:1;min-width:150px}
 
+  /* 비밀번호 화면: 뒤에는 뼈대(스켈레톤)만 보임 */
+  body.locked > header, body.locked > #msg, body.locked > main{display:none}
+  #gate{display:none}
+  body.locked #gate{display:flex;flex-direction:column;position:fixed;inset:0;background:var(--bg);z-index:10}
+  .sk{background:linear-gradient(90deg,#edf0f3 25%,#f6f8fa 50%,#edf0f3 75%);background-size:200% 100%;animation:sk 1.4s ease-in-out infinite;border-radius:8px}
+  @keyframes sk{to{background-position:-200% 0}}
+  @media (prefers-reduced-motion:reduce){.sk{animation:none}}
+  .skh{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .skm{flex:1;display:grid;grid-template-columns:1fr 270px;gap:12px;padding:12px 16px;min-height:0}
+  .skc{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .skp{flex:1;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+  @media (max-width:900px){.skm{grid-template-columns:1fr}.skm>.skp{display:none}}
+  .gate-back{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.55);padding:16px}
+  .gate-box{width:100%;max-width:360px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 12px 40px rgba(20,30,50,.14)}
+  .gate-box h2{margin:0 0 4px;font-size:18px}
+  .gate-box p{margin:0 0 14px;font-size:14px;color:var(--dim);line-height:1.5}
+  .gate-box input{width:100%;font-size:16px;padding:10px 12px}
+  .gate-box button{width:100%;margin-top:10px;font-size:15px;padding:10px}
+  .gate-err{min-height:20px;margin-top:8px;font-size:13px;color:#c5221f}
+  .shake{animation:shake .35s}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
   /* 큰 화면: 한 화면에 모두 (페이지 스크롤 없음) */
   @media (min-width:901px) and (min-height:560px){ body{height:100vh;overflow:hidden} main{min-height:0} }
   /* 작은 화면: 위아래로 쌓기 */
   @media (max-width:900px), (max-height:559px){ main{grid-template-columns:1fr} .chartbox{flex:none;height:240px} #list{max-height:260px} .steps{margin-left:0} }
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="gate">
+  <div class="skh"><div class="sk" style="width:150px;height:22px"></div><div class="sk" style="width:150px;height:38px"></div><div class="sk" style="width:110px;height:14px"></div><div style="flex:1"></div><div class="sk" style="width:120px;height:28px;border-radius:999px"></div><div class="sk" style="width:200px;height:28px;border-radius:999px"></div><div class="sk" style="width:150px;height:28px;border-radius:999px"></div></div>
+  <div class="skm">
+    <div class="skc">
+      <div class="skp"><div class="sk" style="width:180px;height:16px"></div><div class="sk" style="flex:1"></div><div class="sk" style="height:34px"></div></div>
+      <div class="skp"><div class="sk" style="width:220px;height:16px"></div><div class="sk" style="flex:1"></div><div class="sk" style="width:60%;height:12px"></div></div>
+    </div>
+    <div class="skp"><div class="sk" style="width:90px;height:16px"></div><div class="sk" style="height:46px"></div><div class="sk" style="height:46px"></div><div class="sk" style="height:46px"></div></div>
+  </div>
+  <div class="gate-back">
+    <form class="gate-box" id="gateForm" autocomplete="off">
+      <h2>🌊 스프링 지진계</h2>
+      <p>비밀번호를 입력해 주세요.<br>이 컴퓨터에서는 일주일 동안 다시 묻지 않아요.</p>
+      <input id="gatePw" type="password" placeholder="비밀번호" aria-label="비밀번호" autofocus>
+      <button class="primary" type="submit">들어가기</button>
+      <div class="gate-err" id="gateErr" role="alert"></div>
+    </form>
+  </div>
+</div>
 <header>
   <h1>🌊 스프링 지진계</h1>
   <button id="connectBtn" class="primary big">아두이노 연결하기</button>
@@ -442,12 +483,14 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-// 전에 한 번 허락한 아두이노는 꽂기만 하면 자동으로 연결
-if ('serial' in navigator) {
-  navigator.serial.addEventListener('connect', e => { if (!port) connect(e.target); });
-  navigator.serial.getPorts().then(ps => { if (ps.length && !port) connect(ps[0]); }).catch(() => {});
-} else {
-  showMsg('error', '이 브라우저에서는 연결할 수 없어요.', NO_BROWSER_BODY, { copyUrl: true });
+// 전에 한 번 허락한 아두이노는 꽂기만 하면 자동으로 연결 (비밀번호 통과 후에 시작)
+function startSerial() {
+  if ('serial' in navigator) {
+    navigator.serial.addEventListener('connect', e => { if (!port) connect(e.target); });
+    navigator.serial.getPorts().then(ps => { if (ps.length && !port) connect(ps[0]); }).catch(() => {});
+  } else {
+    showMsg('error', '이 브라우저에서는 연결할 수 없어요.', NO_BROWSER_BODY, { copyUrl: true });
+  }
 }
 
 // ---------- Recording ----------
@@ -537,7 +580,35 @@ $('pngBtn').onclick = () => { const r = cur(); if (!r) return;
   view.st.legend = false; view.draw(); };
 
 renderLegends(); clearView();
-Store.open().then(refresh);
+
+// ---------- 비밀번호 (배포할 때 GitHub 시크릿 SITE_PASSWORD 로 만든 해시가 아래에 들어감) ----------
+const PW_HASH = '__PW_HASH__', PW_SALT = 'spring-seismometer:';
+const AUTH_KEY = 'seismo.auth', KEEP_MS = 7 * 24 * 60 * 60 * 1000; // 로그인 유지 일주일
+async function sha256(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function isAuthed() {
+  try { const a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); return !!a && a.h === PW_HASH && a.exp > Date.now(); }
+  catch (e) { return false; }
+}
+function unlock() {
+  document.body.classList.remove('locked'); $('gate').remove();
+  startSerial(); Store.open().then(refresh);
+}
+$('gateForm').onsubmit = async e => {
+  e.preventDefault();
+  const pw = $('gatePw').value;
+  if (pw && await sha256(PW_SALT + pw) === PW_HASH) {
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify({ h: PW_HASH, exp: Date.now() + KEEP_MS })); } catch (e) {}
+    unlock();
+  } else {
+    $('gateErr').textContent = pw ? '비밀번호가 맞지 않아요. 다시 입력해 주세요.' : '비밀번호를 입력해 주세요.';
+    const box = $('gateForm'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+    $('gatePw').select();
+  }
+};
+if (isAuthed()) unlock(); else $('gatePw').focus();
 </script>
 </body>
 </html>

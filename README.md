@@ -13,7 +13,7 @@ Arduino UNO + MPU-6050(GY-521)으로 스프링에 매단 추의 흔들림을 X·
 ## 사용법
 1. `arduino/seismometer/seismometer.ino`를 아두이노에 업로드 (처음 한 번만)
 2. 아두이노 IDE의 시리얼 모니터/플로터 창은 닫기
-3. **컴퓨터의 Chrome 또는 Edge**에서 https://read-on-airlab.github.io/spring-seismometer/ 열기
+3. **컴퓨터의 Chrome 또는 Edge**에서 https://airlab-edu.github.io/spring-seismometer/ 열기
 4. 「아두이노 연결하기」 → 목록에서 아두이노 고르기 (한 번 고르면 다음부터는 꽂기만 해도 자동 연결)
 5. 「● 기록 시작」 → 추를 흔들기 → 「■ 기록 멈추고 저장」
 
