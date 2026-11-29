@@ -74,7 +74,7 @@
   <div class="status"><div id="dot" class="dot"></div><span id="statusText">연결 안 됨</span></div>
   <ol class="steps">
     <li id="st1" class="now"><b>1</b>아두이노를 USB로 꽂기</li>
-    <li id="st2"><b>2</b>「연결하기」 → 목록에서 아두이노 고르기</li>
+    <li id="st2"><b>2</b>「연결하기」 → 목록에 뜬 장치 고르기</li>
     <li id="st3"><b>3</b>「기록 시작」 누르고 흔들기</li>
   </ol>
 </header>
@@ -335,7 +335,7 @@ async function pickPort(all) {
       showMsg('error', '이 브라우저에서는 장치 선택 창이 뜨지 않아요.', NO_BROWSER_BODY, { copyUrl: true });
     } else if (!all) {
       showMsg('info', '아두이노를 고르지 않았어요.',
-        '목록에 아두이노가 있었다면 그걸 누르고 「연결」을 눌러주세요. 목록이 비어 있었다면 USB 케이블을 뽑았다 다시 꽂아보세요 (충전만 되는 케이블은 안 돼요).',
+        '목록에 「USB Serial」 같은 장치가 있었다면 그걸 누르고 「연결」을 눌러주세요. 목록이 비어 있었다면 USB 케이블을 뽑았다 다시 꽂아보세요 (충전만 되는 케이블은 안 돼요).',
         { action: { label: '목록에 없었어요 → 모든 장치 보기', fn: async () => { hideMsg(); const p = await pickPort(true); if (p) connect(p); } } });
     } else {
       showMsg('info', '장치를 고르지 않았어요.', '목록에서 <b>usbmodem</b>, <b>usbserial</b>, <b>USB Serial</b>, <b>COM</b> 같은 이름을 골라주세요. 아무것도 없다면 USB 케이블을 다른 것으로 바꿔보세요.');
@@ -348,7 +348,9 @@ async function pickPort(all) {
 $('connectBtn').onclick = async () => {
   if (port) { await disconnect(); return; }
   if (!('serial' in navigator)) { showMsg('error', '이 브라우저에서는 연결할 수 없어요.', NO_BROWSER_BODY, { copyUrl: true }); return; }
-  hideMsg();
+  // 장치 이름은 브라우저/USB 칩이 정해서 바꿀 수 없으니, 무엇을 고르면 되는지 미리 알려줌
+  showMsg('info', '위에 뜬 목록에서 장치를 누르고 「연결」을 눌러주세요.',
+    '아두이노는 목록에 <b>「USB Serial」</b>이나 <b>「Arduino Uno」</b> 같은 이름으로 보여요. 「아두이노」라는 글자가 없어도 그게 맞아요.');
   const p = await pickPort(false);
   if (p) await connect(p);
 };
