@@ -7,53 +7,64 @@
 <style>
   :root{color-scheme:light;--bg:#ffffff;--panel:#ffffff;--soft:#f6f8fa;--line:#dfe3e9;--text:#1b1f27;--dim:#5b6372;--acc:#0a6fb0;--rec:#d93025;--ok:#1e8e3e;--hover:#f1f4f8;--sel:#e8f2fb}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--text)}
-  header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-  h1{font-size:18px;margin:0 12px 0 0;font-weight:600}
+  body{margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  h1{font-size:18px;margin:0 8px 0 0;font-weight:600}
   .status{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:6px}
-  .dot{width:9px;height:9px;border-radius:50%;background:#b0b6c0}
+  .dot{width:9px;height:9px;border-radius:50%;background:#b0b6c0;flex:none}
   .dot.on{background:var(--ok)} .dot.rec{background:var(--rec);animation:blink 1s infinite}
   @keyframes blink{50%{opacity:.3}}
   button,input{font:inherit;font-size:14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--text);padding:7px 12px}
   button{cursor:pointer} button:hover{border-color:var(--acc)}
   button.primary{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
-  button.big{font-size:16px;padding:10px 18px}
+  button.big{font-size:15px;padding:9px 16px}
   button.rec{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:600}
   button.danger{color:#c5221f} button:disabled{opacity:.4;cursor:not-allowed}
 
-  .guide{padding:16px 20px 0}
-  .steps{display:flex;gap:8px;margin:0;padding:0;list-style:none;flex-wrap:wrap}
-  .steps li{flex:1;min-width:210px;margin:0;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--dim);font-size:14px;line-height:1.5;cursor:default}
-  .steps li:hover{background:var(--panel)}
-  .steps li b{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#e9ecf1;color:var(--text);align-items:center;justify-content:center;font-size:12px;margin-right:8px}
+  .steps{display:flex;gap:6px;margin:0 0 0 auto;padding:0;list-style:none;flex-wrap:wrap}
+  .steps li{display:flex;align-items:center;padding:5px 12px 5px 6px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--dim)}
+  .steps li b{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#e9ecf1;color:var(--text);align-items:center;justify-content:center;font-size:12px;margin-right:6px}
   .steps li.now{border-color:var(--acc);color:var(--text)} .steps li.now b{background:var(--acc);color:#fff}
   .steps li.done b{background:var(--ok);color:#fff}
-  .msg{display:none;margin-top:10px;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.6;border:1px solid}
+
+  .msg{display:none;position:relative;margin:10px 16px 0;padding:10px 40px 10px 14px;border-radius:10px;font-size:14px;line-height:1.55;border:1px solid}
   .msg.show{display:block}
   .msg.info{border-color:#b6d6ef;background:#eef6fc}
   .msg.warn{border-color:#ecd29a;background:#fff8e6}
   .msg.error{border-color:#f0b8b4;background:#fdeeed}
-  .msg strong{display:block;margin-bottom:2px}
-  .msg button{margin-top:8px}
+  .msg strong{margin-right:6px}
+  .msg .acts{margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+  .msg .x{position:absolute;top:6px;right:6px;border:0;background:transparent;font-size:18px;line-height:1;padding:4px 8px;color:var(--dim)}
 
-  main{display:grid;grid-template-columns:1fr 300px;gap:16px;padding:16px 20px}
-  @media(max-width:900px){main{grid-template-columns:1fr}}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
-  .panel h2{font-size:14px;margin:0 0 10px;color:var(--dim);font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-  canvas{width:100%;height:320px;display:block;border-radius:8px;background:var(--soft)}
-  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-  .stat{background:var(--soft);border-radius:8px;padding:8px 10px}
-  .stat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
-  .stat span{font-size:12px;color:var(--dim)}
-  ul{list-style:none;margin:0;padding:0;max-height:640px;overflow:auto}
-  li{padding:10px;border-radius:8px;border:1px solid transparent;cursor:pointer;margin-bottom:4px}
-  li:hover{background:var(--hover)} li.sel{border-color:var(--acc);background:var(--sel)}
-  li .n{font-weight:600;font-size:14px;word-break:break-all} li .m{font-size:12px;color:var(--dim);margin-top:2px}
-  .empty{color:var(--dim);font-size:13px;padding:10px;line-height:1.5}
-  .hint{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5}
-  #viewPanel{display:none;margin-top:16px}
-  input#nameInput{flex:1;min-width:160px}
+  main{flex:1;display:grid;grid-template-columns:1fr 270px;gap:12px;padding:12px 16px}
+  .col{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;min-height:0;min-width:0}
+  .col .panel{flex:1}
+  .ph{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .ph h2{font-size:14px;margin:0;font-weight:600}
+  .ph h2 small{font-weight:400;color:var(--dim);font-size:12px;margin-left:4px}
+  .chartbox{flex:1;position:relative;min-height:130px}
+  canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;display:block}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .legend{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:13px}
+  .chip i{display:inline-block;width:14px;height:3px;border-radius:2px}
+  .chip .v{font-variant-numeric:tabular-nums;color:var(--dim);min-width:44px;text-align:right}
+  .chip.off{opacity:.4;text-decoration:line-through}
+  .stats-line{font-size:13px;color:var(--dim);margin:-2px 0 8px}
+  .stats-line b{color:var(--text);font-variant-numeric:tabular-nums}
+  #list{list-style:none;margin:0;padding:0;flex:1;overflow:auto;min-height:0}
+  #list li{padding:9px 10px;border-radius:8px;border:1px solid transparent;cursor:pointer;margin-bottom:4px}
+  #list li:hover{background:var(--hover)} #list li.sel{border-color:var(--acc);background:var(--sel)}
+  #list .n{font-weight:600;font-size:14px;word-break:break-all} #list .m{font-size:12px;color:var(--dim);margin-top:2px}
+  .empty{color:var(--dim);font-size:13px;padding:8px 4px;line-height:1.5}
+  .hint{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.5}
+  input#nameInput{flex:1;min-width:150px}
+
+  /* 큰 화면: 한 화면에 모두 (페이지 스크롤 없음) */
+  @media (min-width:901px) and (min-height:560px){ body{height:100vh;overflow:hidden} main{min-height:0} }
+  /* 작은 화면: 위아래로 쌓기 */
+  @media (max-width:900px), (max-height:559px){ main{grid-template-columns:1fr} .chartbox{flex:none;height:240px} #list{max-height:260px} .steps{margin-left:0} }
 </style>
 </head>
 <body>
@@ -61,56 +72,70 @@
   <h1>🌊 스프링 지진계</h1>
   <button id="connectBtn" class="primary big">아두이노 연결하기</button>
   <div class="status"><div id="dot" class="dot"></div><span id="statusText">연결 안 됨</span></div>
-</header>
-
-<div class="guide">
   <ol class="steps">
-    <li id="st1" class="now"><b>1</b>아두이노를 USB 케이블로 컴퓨터에 꽂아요</li>
-    <li id="st2"><b>2</b>「아두이노 연결하기」를 누르고, 뜨는 목록에서 아두이노를 골라요</li>
-    <li id="st3"><b>3</b>「● 기록 시작」을 누르고 추를 흔들어요</li>
+    <li id="st1" class="now"><b>1</b>아두이노를 USB로 꽂기</li>
+    <li id="st2"><b>2</b>「연결하기」 → 목록에서 아두이노 고르기</li>
+    <li id="st3"><b>3</b>「기록 시작」 누르고 흔들기</li>
   </ol>
-  <div id="msg" class="msg"></div>
-</div>
+</header>
+<div id="msg" class="msg"></div>
 
 <main>
-  <section>
-    <div class="panel">
-      <h2>지금 흔들림 (최근 10초)</h2>
-      <canvas id="live"></canvas>
+  <div class="col">
+    <section class="panel">
+      <div class="ph">
+        <h2>지금 흔들림<small>최근 10초 · 단위 mg</small></h2>
+        <div class="legend" id="liveLegend"></div>
+      </div>
+      <div class="chartbox"><canvas id="live"></canvas></div>
       <div class="row">
         <input id="nameInput" placeholder="기록 이름 (안 써도 돼요. 예: 추 100g)">
         <button id="recBtn" class="rec" disabled>● 기록 시작</button>
         <span id="recInfo" class="status">먼저 아두이노를 연결해 주세요</span>
       </div>
-    </div>
+    </section>
 
-    <div class="panel" id="viewPanel">
-      <h2>
-        <span id="viewTitle">기록</span>
-        <span class="row" style="margin:0">
-          <button id="csvBtn">엑셀용 파일(CSV) 저장</button>
-          <button id="pngBtn">그래프 그림 저장</button>
-          <button id="delBtn" class="danger">삭제</button>
-        </span>
-      </h2>
-      <canvas id="view"></canvas>
-      <div class="stats">
-        <div class="stat"><b id="sDur">—</b><span>기록한 시간 (초)</span></div>
-        <div class="stat"><b id="sPP">—</b><span>흔들림 폭 (mg)</span></div>
-        <div class="stat"><b id="sFreq">—</b><span>1초에 흔들린 횟수 (Hz)</span></div>
+    <section class="panel">
+      <div class="ph">
+        <h2 id="viewTitle">저장된 기록 보기</h2>
+        <div class="row" style="margin:0">
+          <button id="csvBtn" disabled>엑셀용 파일(CSV) 저장</button>
+          <button id="pngBtn" disabled>그래프 그림 저장</button>
+          <button id="delBtn" class="danger" disabled>삭제</button>
+        </div>
       </div>
-      <div class="hint">mg는 중력의 1000분의 1이에요 (1000 mg = 중력 1배).<br>그래프 위에서 마우스 휠로 확대·축소, 끌어서 옆으로 이동, 두 번 클릭하면 처음 모양으로 돌아와요.</div>
-    </div>
-  </section>
+      <div class="ph" style="margin:-2px 0 8px">
+        <div class="stats-line" id="recStats" style="margin:0">오른쪽 목록에서 기록을 누르면 여기에 크게 보여요.</div>
+        <div class="legend" id="viewLegend"></div>
+      </div>
+      <div class="chartbox"><canvas id="view"></canvas></div>
+      <div class="hint">mg = 중력의 1000분의 1 (1000 mg = 중력 1배) · 센서를 평평하게 두면 Z가 위아래 · 그래프에서 휠: 확대, 끌기: 이동, 두 번 클릭: 처음대로 · 색 버튼을 누르면 그 선을 숨기거나 보여요</div>
+    </section>
+  </div>
 
   <aside class="panel">
-    <h2>저장된 기록</h2>
+    <div class="ph"><h2>저장된 기록</h2></div>
     <ul id="list"></ul>
     <div class="hint">기록은 이 컴퓨터의 이 브라우저 안에 저장돼요.</div>
   </aside>
 </main>
 
 <script>
+// ---------- 선(시리즈) 설정: 데이터 한 줄 = [시간ms, X, Y, Z, 크기] ----------
+const SERIES = [
+  { i: 1, name: 'X',   color: '#e8590c' },
+  { i: 2, name: 'Y',   color: '#7048e8' },
+  { i: 3, name: 'Z',   color: '#1c7ed6' },
+  { i: 4, name: '크기', color: '#212529', width: 2.2 },
+];
+const visible = { 1: true, 2: true, 3: true, 4: true };
+try { Object.assign(visible, JSON.parse(localStorage.getItem('seismo.vis') || '{}')); } catch (e) {}
+const saveVis = () => { try { localStorage.setItem('seismo.vis', JSON.stringify(visible)); } catch (e) {} };
+const r2 = v => v == null ? null : Math.round(v * 100) / 100;
+const mag = (x, y, z) => r2(Math.hypot(x || 0, y || 0, z || 0));
+// 예전 기록([시간, 값])을 새 형식으로
+const normRow = p => p.length >= 5 ? p : [p[0], null, null, p[1], r2(Math.abs(p[1]))];
+
 // ---------- Storage (IndexedDB, falls back to memory) ----------
 const Store = (() => {
   let db = null, mem = [];
@@ -138,19 +163,22 @@ const Store = (() => {
 // ---------- Chart ----------
 function makeChart(canvas, opts = {}) {
   const ctx = canvas.getContext('2d');
-  const st = { data: [], xMin: null, xMax: null, color: opts.color || '#0a6fb0' };
+  const st = { data: [], xMin: null, xMax: null, legend: false };
+  const dpr = () => window.devicePixelRatio || 1;
   function resize() {
-    const dpr = window.devicePixelRatio || 1, r = canvas.getBoundingClientRect();
-    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const r = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.round(r.width * dpr())); canvas.height = Math.max(1, Math.round(r.height * dpr()));
+    ctx.setTransform(dpr(), 0, 0, dpr(), 0, 0);
   }
   function niceStep(range, n) {
     const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
     return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
   }
   function draw() {
-    const W = canvas.clientWidth, H = canvas.clientHeight, L = 56, R = 12, T = 12, B = 28;
-    if (canvas.width !== Math.round(W * (window.devicePixelRatio || 1))) resize(); // 숨겨져 있다 보이게 된 경우
-    ctx.fillStyle = '#f6f8fa'; ctx.fillRect(0, 0, W, H); // 그림으로 저장할 때도 흰 배경
+    const W = canvas.clientWidth, H = canvas.clientHeight, L = 56, R = 12, T = 10, B = 26;
+    if (!W || !H) return;
+    if (canvas.width !== Math.round(W * dpr()) || canvas.height !== Math.round(H * dpr())) resize();
+    ctx.fillStyle = '#f6f8fa'; ctx.fillRect(0, 0, W, H); // 그림으로 저장해도 밝은 배경
     const d = st.data;
     if (!d.length) {
       const txt = opts.emptyText || '데이터 없음'; let fs = 15;
@@ -158,27 +186,48 @@ function makeChart(canvas, opts = {}) {
       do { ctx.font = fs + 'px system-ui'; } while (ctx.measureText(txt).width > W - 24 && --fs > 10);
       ctx.fillText(txt, W / 2, H / 2); return;
     }
+    const ser = SERIES.filter(s => visible[s.i]);
     const x0 = st.xMin ?? d[0][0], x1 = st.xMax ?? d[d.length - 1][0];
-    let lo = Infinity, hi = -Infinity, vis = [];
-    for (const p of d) if (p[0] >= x0 && p[0] <= x1) { vis.push(p); if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
+    let lo = Infinity, hi = -Infinity; const vis = [];
+    for (const p of d) if (p[0] >= x0 && p[0] <= x1) {
+      vis.push(p);
+      for (const s of ser) { const v = p[s.i]; if (v == null) continue; if (v < lo) lo = v; if (v > hi) hi = v; }
+    }
     if (!vis.length) return;
-    const m = Math.max(Math.abs(lo), Math.abs(hi), 5) * 1.15; lo = -m; hi = m; // symmetric around 0
+    if (!isFinite(lo)) { lo = -1; hi = 1; }
+    const m = Math.max(Math.abs(lo), Math.abs(hi), 5) * 1.15; lo = -m; hi = m; // 0을 가운데로
     const xs = v => L + (v - x0) / ((x1 - x0) || 1) * (W - L - R), ys = v => T + (hi - v) / (hi - lo) * (H - T - B);
     ctx.font = '11px system-ui'; ctx.lineWidth = 1;
-    const ys_ = niceStep(hi - lo, 6);
-    for (let v = Math.ceil(lo / ys_) * ys_; v <= hi; v += ys_) {
+    const yStep = niceStep(hi - lo, Math.max(3, Math.floor((H - T - B) / 40)));
+    for (let v = Math.ceil(lo / yStep) * yStep; v <= hi; v += yStep) {
       ctx.strokeStyle = Math.abs(v) < 1e-9 ? '#aab2bf' : '#e3e7ed'; ctx.beginPath(); ctx.moveTo(L, ys(v)); ctx.lineTo(W - R, ys(v)); ctx.stroke();
       ctx.fillStyle = '#5b6372'; ctx.textAlign = 'right'; ctx.fillText(+v.toFixed(1), L - 6, ys(v) + 4);
     }
-    const xsStep = niceStep((x1 - x0) / 1000 || 1, 8);
-    for (let v = Math.ceil(x0 / 1000 / xsStep) * xsStep; v <= x1 / 1000; v += xsStep) {
+    const xStep = niceStep((x1 - x0) / 1000 || 1, Math.max(3, Math.floor((W - L) / 80)));
+    for (let v = Math.ceil(x0 / 1000 / xStep) * xStep; v <= x1 / 1000; v += xStep) {
       ctx.strokeStyle = '#e3e7ed'; ctx.beginPath(); ctx.moveTo(xs(v * 1000), T); ctx.lineTo(xs(v * 1000), H - B); ctx.stroke();
-      ctx.fillStyle = '#5b6372'; ctx.textAlign = 'center'; ctx.fillText(+v.toFixed(2) + '초', xs(v * 1000), H - 10);
+      ctx.fillStyle = '#5b6372'; ctx.textAlign = 'center'; ctx.fillText(+v.toFixed(2) + '초', xs(v * 1000), H - 8);
     }
-    ctx.strokeStyle = st.color; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath();
     const step = Math.max(1, Math.floor(vis.length / ((W - L) * 2)));
-    for (let i = 0; i < vis.length; i += step) { const p = vis[i]; i ? ctx.lineTo(xs(p[0]), ys(p[1])) : ctx.moveTo(xs(p[0]), ys(p[1])); }
-    ctx.stroke();
+    for (const s of ser) {
+      ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 1.4; ctx.lineJoin = 'round'; ctx.beginPath();
+      let pen = false;
+      for (let i = 0; i < vis.length; i += step) {
+        const p = vis[i], v = p[s.i];
+        if (v == null) { pen = false; continue; }
+        pen ? ctx.lineTo(xs(p[0]), ys(v)) : ctx.moveTo(xs(p[0]), ys(v)); pen = true;
+      }
+      ctx.stroke();
+    }
+    if (st.legend) { // 그림 저장용 범례
+      let lx = L + 10; ctx.font = '13px system-ui'; ctx.textAlign = 'left';
+      for (const s of ser) {
+        ctx.fillStyle = s.color; ctx.fillRect(lx, T + 10, 16, 3);
+        ctx.fillStyle = '#1b1f27'; ctx.fillText(s.name, lx + 20, T + 15);
+        lx += 20 + ctx.measureText(s.name).width + 16;
+      }
+      ctx.fillStyle = '#5b6372'; ctx.fillText('단위: mg', lx, T + 15);
+    }
   }
   if (opts.interactive) {
     canvas.addEventListener('wheel', e => {
@@ -201,7 +250,7 @@ function makeChart(canvas, opts = {}) {
     });
     canvas.addEventListener('dblclick', () => { st.xMin = st.xMax = null; draw(); });
   }
-  resize(); draw(); window.addEventListener('resize', () => { resize(); draw(); });
+  new ResizeObserver(() => draw()).observe(canvas);
   return { st, draw, set(data) { st.data = data; st.xMin = st.xMax = null; draw(); } };
 }
 
@@ -209,24 +258,46 @@ function makeChart(canvas, opts = {}) {
 const $ = id => document.getElementById(id);
 const BAUD = 115200, WINDOW_MS = 10000;
 const live = makeChart($('live'), { emptyText: '아두이노를 연결하면 여기에 흔들림이 그려져요' });
-const view = makeChart($('view'), { interactive: true, color: '#d46b08' });
-let port = null, reader = null, loopDone = null, closing = false, gotData = false, noDataTimer = null;
+const view = makeChart($('view'), { interactive: true, emptyText: '오른쪽 목록에서 기록을 눌러주세요' });
+let port = null, reader = null, loopDone = null, closing = false, gotData = false, noDataTimer = null, legacyShown = false;
 let liveData = [], recording = null, t0 = null, records = [], selId = null;
+
+// ---------- 범례(색 버튼) ----------
+function renderLegend(el, withValues) {
+  el.innerHTML = '';
+  for (const s of SERIES) {
+    const b = document.createElement('button');
+    b.className = 'chip' + (visible[s.i] ? '' : ' off');
+    b.title = s.name + (visible[s.i] ? ' 선 숨기기' : ' 선 다시 보이기');
+    b.innerHTML = `<i style="background:${s.color}"></i>${s.name}` + (withValues ? `<span class="v" data-i="${s.i}">—</span>` : '');
+    b.onclick = () => {
+      visible[s.i] = !visible[s.i];
+      if (!SERIES.some(x => visible[x.i])) visible[s.i] = true; // 하나는 남겨둠
+      saveVis(); renderLegends(); live.draw(); view.draw();
+    };
+    el.appendChild(b);
+  }
+}
+function renderLegends() { renderLegend($('liveLegend'), true); renderLegend($('viewLegend'), false); }
 
 // ---------- Messages & steps ----------
 function showMsg(kind, title, body, opts = {}) {
   const m = $('msg'); m.className = 'msg show ' + kind; m.dataset.key = opts.key || '';
-  m.innerHTML = '<strong></strong><div></div>';
+  m.innerHTML = '<strong></strong><span></span><div class="acts"></div><button class="x" title="닫기">×</button>';
   m.querySelector('strong').textContent = title;
-  m.querySelector('div').innerHTML = body;
+  m.querySelector('span').innerHTML = body;
+  m.querySelector('.x').onclick = () => hideMsg();
+  const acts = m.querySelector('.acts');
   if (opts.copyUrl) {
     const b = document.createElement('button'); b.textContent = '이 페이지 주소 복사하기';
     b.onclick = async () => {
       try { await navigator.clipboard.writeText(location.href); b.textContent = '복사됐어요! Chrome 주소창에 붙여넣으세요'; }
       catch (e) { prompt('아래 주소를 복사해서 Chrome 주소창에 붙여넣으세요', location.href); }
     };
-    m.appendChild(b);
+    acts.appendChild(b);
   }
+  if (opts.action) { const b = document.createElement('button'); b.className = 'primary'; b.textContent = opts.action.label; b.onclick = opts.action.fn; acts.appendChild(b); }
+  if (!acts.children.length) acts.remove();
 }
 function hideMsg(key) { const m = $('msg'); if (!key || m.dataset.key === key) m.className = 'msg'; }
 function setSteps() {
@@ -236,38 +307,50 @@ function setSteps() {
   $('st3').className = connected ? 'now' : '';
 }
 function setStatus(cls, txt) { $('dot').className = 'dot ' + cls; $('statusText').textContent = txt; }
+function connectedText() { return port ? '연결됨 · ' + portName(port) : '연결 안 됨'; }
 function setConnected(on) {
   $('connectBtn').textContent = on ? '연결 끊기' : '아두이노 연결하기';
   $('connectBtn').className = on ? 'big' : 'primary big';
   $('recBtn').disabled = !on;
   $('recInfo').textContent = on ? '' : '먼저 아두이노를 연결해 주세요';
-  setStatus(on ? 'on' : '', on ? '연결됨' : '연결 안 됨');
-  if (!on) { liveData = []; t0 = null; live.set([]); }
+  setStatus(on ? 'on' : '', connectedText());
+  if (!on) { liveData = []; t0 = null; live.set([]); document.querySelectorAll('#liveLegend .v').forEach(s => s.textContent = '—'); }
   setSteps();
 }
 
-const NO_BROWSER_BODY = '아두이노 연결은 <b>컴퓨터의 Chrome</b>이나 <b>Edge</b> 브라우저에서만 돼요. (휴대폰, 사파리, 파이어폭스, 앱 안의 브라우저에서는 안 돼요)<br>아래 버튼으로 주소를 복사한 뒤 Chrome을 열고 주소창에 붙여넣어 주세요.';
+const NO_BROWSER_BODY = '아두이노 연결은 <b>컴퓨터의 Chrome</b>이나 <b>Edge</b> 브라우저에서만 돼요. (휴대폰, 사파리, 파이어폭스, 앱 안의 브라우저에서는 안 돼요) 아래 버튼으로 주소를 복사한 뒤 Chrome 주소창에 붙여넣어 주세요.';
+
+// ---------- 장치 고르기 ----------
+// 아두이노에 흔히 쓰이는 USB 칩 제조사만 목록에 보이게 해서 고르기 쉽게
+const VENDORS = { 0x2341: '아두이노', 0x2A03: '아두이노', 0x1A86: '아두이노 호환보드 (CH340)', 0x0403: 'USB 시리얼 (FTDI)', 0x10C4: 'USB 시리얼 (CP210x)', 0x239A: 'Adafruit 보드' };
+const FILTERS = Object.keys(VENDORS).map(v => ({ usbVendorId: +v }));
+function portName(p) { const i = (p.getInfo && p.getInfo()) || {}; return VENDORS[i.usbVendorId] || 'USB 장치'; }
+
+async function pickPort(all) {
+  const t = performance.now();
+  try { return await navigator.serial.requestPort(all ? {} : { filters: FILTERS }); }
+  catch (e) {
+    if (performance.now() - t < 400) {
+      // 목록 창이 아예 뜨지 않고 바로 끝남 = 이 브라우저는 장치 선택 창을 못 띄움
+      showMsg('error', '이 브라우저에서는 장치 선택 창이 뜨지 않아요.', NO_BROWSER_BODY, { copyUrl: true });
+    } else if (!all) {
+      showMsg('info', '아두이노를 고르지 않았어요.',
+        '목록에 아두이노가 있었다면 그걸 누르고 「연결」을 눌러주세요. 목록이 비어 있었다면 USB 케이블을 뽑았다 다시 꽂아보세요 (충전만 되는 케이블은 안 돼요).',
+        { action: { label: '목록에 없었어요 → 모든 장치 보기', fn: async () => { hideMsg(); const p = await pickPort(true); if (p) connect(p); } } });
+    } else {
+      showMsg('info', '장치를 고르지 않았어요.', '목록에서 <b>usbmodem</b>, <b>usbserial</b>, <b>USB Serial</b>, <b>COM</b> 같은 이름을 골라주세요. 아무것도 없다면 USB 케이블을 다른 것으로 바꿔보세요.');
+    }
+    return null;
+  }
+}
 
 // ---------- Serial ----------
 $('connectBtn').onclick = async () => {
   if (port) { await disconnect(); return; }
-  if (!('serial' in navigator)) { showMsg('error', '이 브라우저에서는 연결할 수 없어요', NO_BROWSER_BODY, { copyUrl: true }); return; }
+  if (!('serial' in navigator)) { showMsg('error', '이 브라우저에서는 연결할 수 없어요.', NO_BROWSER_BODY, { copyUrl: true }); return; }
   hideMsg();
-  const t = performance.now();
-  let p;
-  try { p = await navigator.serial.requestPort(); }
-  catch (e) {
-    if (performance.now() - t < 400) {
-      // 목록 창이 아예 뜨지 않고 바로 끝남 = 이 브라우저는 장치 선택 창을 띄우지 못함
-      showMsg('error', '이 브라우저에서는 장치 선택 창이 뜨지 않아요', NO_BROWSER_BODY, { copyUrl: true });
-    } else {
-      showMsg('info', '아두이노를 고르지 않았어요',
-        '목록에서 <b>Arduino</b>, <b>usbmodem</b>, <b>USB Serial</b>, <b>CH340</b> 같은 이름을 골라 「연결」을 눌러주세요.<br>' +
-        '목록이 비어 있다면: USB 케이블을 뽑았다가 다시 꽂아보세요. 충전만 되는 케이블이면 안 되니 다른 케이블로 바꿔보세요.');
-    }
-    return;
-  }
-  await connect(p);
+  const p = await pickPort(false);
+  if (p) await connect(p);
 };
 
 async function connect(p) {
@@ -277,13 +360,12 @@ async function connect(p) {
       try { await p.close(); await p.open({ baudRate: BAUD }); } catch (e2) { return openFailed(); }
     } else return openFailed();
   }
-  port = p; closing = false; gotData = false;
+  port = p; closing = false; gotData = false; legacyShown = false;
   setConnected(true); hideMsg();
   clearTimeout(noDataTimer);
   noDataTimer = setTimeout(() => {
-    if (port && !gotData) showMsg('warn', '아두이노에서 값이 들어오지 않아요',
-      '연결은 됐는데 숫자가 오지 않아요. 아두이노에 <b>지진계 프로그램(seismometer.ino)</b>을 올렸는지 확인해 주세요.<br>' +
-      '방금 프로그램을 올렸다면 「연결 끊기」를 누르고 다시 연결해 보세요.', { key: 'nodata' });
+    if (port && !gotData) showMsg('warn', '아두이노에서 값이 들어오지 않아요.',
+      '아두이노에 <b>지진계 프로그램(seismometer.ino)</b>을 올렸는지 확인해 주세요. 방금 올렸다면 「연결 끊기」를 누르고 다시 연결해 보세요.', { key: 'nodata' });
   }, 6000);
   loopDone = readLoop().then(async () => {
     if (closing) return;
@@ -291,13 +373,12 @@ async function connect(p) {
     if (recording) await stopRec();
     try { await port?.close(); } catch (e) {}
     port = null; clearTimeout(noDataTimer); setConnected(false);
-    showMsg('warn', '아두이노 연결이 끊겼어요', 'USB 케이블을 다시 꽂으면 자동으로 다시 연결돼요. 안 되면 「아두이노 연결하기」를 눌러주세요.');
+    showMsg('warn', '아두이노 연결이 끊겼어요.', 'USB 케이블을 다시 꽂으면 자동으로 다시 연결돼요. 안 되면 「아두이노 연결하기」를 눌러주세요.');
   });
 }
 function openFailed() {
-  showMsg('error', '아두이노를 열 수 없어요',
-    '다른 프로그램이 아두이노를 쓰고 있을 수 있어요. <b>아두이노 IDE의 시리얼 모니터나 시리얼 플로터 창을 닫고</b> 다시 눌러주세요.<br>' +
-    '그래도 안 되면 USB 케이블을 뽑았다가 다시 꽂아보세요.');
+  showMsg('error', '아두이노를 열 수 없어요.',
+    '다른 프로그램이 아두이노를 쓰고 있을 수 있어요. <b>아두이노 IDE의 시리얼 모니터나 시리얼 플로터 창을 닫고</b> 다시 눌러주세요. 그래도 안 되면 USB 케이블을 뽑았다가 다시 꽂아보세요.');
 }
 async function disconnect() {
   if (recording) await stopRec();
@@ -305,7 +386,7 @@ async function disconnect() {
   try { await reader?.cancel(); } catch (e) {}
   try { await loopDone; } catch (e) {}
   try { await port?.close(); } catch (e) {}
-  port = null; setConnected(false); hideMsg('nodata');
+  port = null; setConnected(false); hideMsg('nodata'); hideMsg('legacy');
 }
 async function readLoop() {
   const dec = new TextDecoder(); let line = '';
@@ -323,21 +404,36 @@ async function readLoop() {
 }
 function handle(s) {
   if (!s) return;
-  const parts = s.split(/[,\s\t]+/).map(Number).filter(n => !isNaN(n));
-  if (!parts.length) return;
+  const parts = s.split(/[,\s]+/).filter(Boolean).map(Number);
+  if (!parts.length || parts.some(isNaN)) return;
   if (!gotData) { gotData = true; hideMsg('nodata'); }
-  let t, v;
-  if (parts.length >= 2) { t = parts[0]; v = parts[1]; } else { t = performance.now(); v = parts[0]; }
+  let t, x = null, y = null, z;
+  if (parts.length >= 4) [t, x, y, z] = parts;
+  else {
+    if (parts.length >= 2) { t = parts[0]; z = parts[1]; } else { t = performance.now(); z = parts[0]; }
+    if (!legacyShown) {
+      legacyShown = true;
+      showMsg('info', '예전 아두이노 프로그램이에요.', '지금은 Z(위아래)만 보여요. 새 <b>seismometer.ino</b>를 아두이노에 올리면 X·Y·Z·크기를 모두 볼 수 있어요.', { key: 'legacy' });
+    }
+  }
   if (t0 === null || t < t0 - 1000) { t0 = t; liveData = []; }
-  const tr = t - t0;
-  liveData.push([tr, v]);
+  const tr = t - t0, row = [tr, x, y, z, mag(x, y, z)];
+  liveData.push(row);
   while (liveData.length && liveData[0][0] < tr - WINDOW_MS) liveData.shift();
-  if (recording) { if (recording.start === null) recording.start = tr; recording.data.push([+(tr - recording.start).toFixed(1), v]); }
+  if (recording) {
+    if (recording.start === null) recording.start = tr;
+    recording.data.push([+(tr - recording.start).toFixed(1), x, y, z, row[4]]);
+  }
 }
-function frame() {
+let lastVal = 0;
+function frame(now) {
   if (liveData.length) {
-    const tr = liveData[liveData.length - 1][0];
+    const last = liveData[liveData.length - 1], tr = last[0];
     live.st.data = liveData; live.st.xMin = Math.max(0, tr - WINDOW_MS); live.st.xMax = Math.max(WINDOW_MS, tr); live.draw();
+    if (now - lastVal > 150) {
+      lastVal = now;
+      document.querySelectorAll('#liveLegend .v').forEach(s => { const v = last[+s.dataset.i]; s.textContent = v == null ? '—' : v.toFixed(1); });
+    }
   }
   if (recording) $('recInfo').textContent = `${(recording.data.length ? recording.data[recording.data.length - 1][0] / 1000 : 0).toFixed(1)}초째 기록 중`;
   requestAnimationFrame(frame);
@@ -349,7 +445,7 @@ if ('serial' in navigator) {
   navigator.serial.addEventListener('connect', e => { if (!port) connect(e.target); });
   navigator.serial.getPorts().then(ps => { if (ps.length && !port) connect(ps[0]); }).catch(() => {});
 } else {
-  showMsg('error', '이 브라우저에서는 연결할 수 없어요', NO_BROWSER_BODY, { copyUrl: true });
+  showMsg('error', '이 브라우저에서는 연결할 수 없어요.', NO_BROWSER_BODY, { copyUrl: true });
 }
 
 // ---------- Recording ----------
@@ -360,8 +456,8 @@ function startRec() {
 }
 async function stopRec() {
   const r = recording; recording = null;
-  $('recBtn').textContent = '● 기록 시작'; $('recInfo').textContent = ''; setStatus(port ? 'on' : '', port ? '연결됨' : '연결 안 됨'); setSteps();
-  if (!r || r.data.length < 2) { showMsg('info', '기록이 너무 짧아서 저장하지 않았어요', '「● 기록 시작」을 누르고 몇 초 지난 뒤에 멈춰주세요.'); return; }
+  $('recBtn').textContent = '● 기록 시작'; $('recInfo').textContent = ''; setStatus(port ? 'on' : '', connectedText()); setSteps();
+  if (!r || r.data.length < 2) { showMsg('info', '기록이 너무 짧아서 저장하지 않았어요.', '「● 기록 시작」을 누르고 몇 초 지난 뒤에 멈춰주세요.'); return; }
   const now = new Date();
   const name = $('nameInput').value.trim() || `${now.toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })} 기록`;
   const rec = { id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 6), name, created: now.toISOString(), data: r.data };
@@ -370,60 +466,75 @@ async function stopRec() {
 }
 
 // ---------- Analysis ----------
-function analyze(d) {
-  const n = d.length, dur = (d[n - 1][0] - d[0][0]) / 1000;
-  let lo = Infinity, hi = -Infinity, mean = 0;
-  for (const p of d) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); mean += p[1]; }
+function oscFreq(d, i) { // 위로 0을 지나는 순간을 세서 1초에 몇 번 흔들렸는지 (작은 떨림은 무시)
+  let lo = Infinity, hi = -Infinity, mean = 0, n = 0;
+  for (const p of d) { const v = p[i]; if (v == null) continue; lo = Math.min(lo, v); hi = Math.max(hi, v); mean += v; n++; }
+  if (!n) return { pp: 0, freq: null };
   mean /= n;
-  // 위로 0을 지나는 순간을 세서 진동수 계산 (작은 떨림은 무시)
-  const thr = (hi - lo) * 0.1; let state = 0, cross = [];
+  const thr = (hi - lo) * 0.1; let state = 0; const cross = [];
   for (const p of d) {
-    const v = p[1] - mean;
+    if (p[i] == null) continue; const v = p[i] - mean;
     if (state <= 0 && v > thr) { if (state === -1) cross.push(p[0]); state = 1; }
     else if (state >= 0 && v < -thr) state = -1;
   }
-  const freq = cross.length >= 2 ? (cross.length - 1) / ((cross[cross.length - 1] - cross[0]) / 1000) : null;
-  return { dur, pp: hi - lo, freq };
+  return { pp: hi - lo, freq: cross.length >= 2 ? (cross.length - 1) / ((cross[cross.length - 1] - cross[0]) / 1000) : null };
+}
+function analyze(d) {
+  const dur = (d[d.length - 1][0] - d[0][0]) / 1000;
+  let maxM = 0; for (const p of d) if (p[4] > maxM) maxM = p[4];
+  let main = null; // 가장 크게 흔들린 축 기준으로 진동수
+  for (const s of SERIES.slice(0, 3)) { const r = oscFreq(d, s.i); if (r.pp > 0 && (!main || r.pp > main.pp)) main = { ...r, name: s.name }; }
+  return { dur, maxM, main };
 }
 
 // ---------- List / view ----------
 async function refresh() {
-  records = (await Store.all()).sort((a, b) => b.created.localeCompare(a.created));
+  records = (await Store.all()).map(r => ({ ...r, data: r.data.map(normRow) })).sort((a, b) => b.created.localeCompare(a.created));
   const ul = $('list'); ul.innerHTML = '';
   if (!records.length) { ul.innerHTML = '<div class="empty">아직 기록이 없어요.<br>아두이노를 연결하고 「● 기록 시작」을 눌러보세요.</div>'; }
   for (const r of records) {
     const li = document.createElement('li'); if (r.id === selId) li.className = 'sel';
     const dur = r.data.length ? (r.data[r.data.length - 1][0] / 1000).toFixed(1) : 0;
-    li.innerHTML = `<div class="n"></div><div class="m">${new Date(r.created).toLocaleString('ko-KR')} · ${dur}초</div>`;
+    const zOnly = r.data.length && r.data[0][1] == null ? ' · Z만 기록됨' : '';
+    li.innerHTML = `<div class="n"></div><div class="m">${new Date(r.created).toLocaleString('ko-KR')} · ${dur}초${zOnly}</div>`;
     li.querySelector('.n').textContent = r.name;
     li.onclick = () => select(r.id); ul.appendChild(li);
   }
   if (!Store.persistent) ul.insertAdjacentHTML('beforeend', '<div class="empty">⚠ 이 브라우저에서는 기록이 저장되지 않아 새로고침하면 사라져요. 「엑셀용 파일(CSV) 저장」으로 꼭 따로 저장해 두세요.</div>');
 }
+function clearView() {
+  selId = null; view.set([]); $('viewTitle').textContent = '저장된 기록 보기';
+  $('recStats').textContent = '오른쪽 목록에서 기록을 누르면 여기에 크게 보여요.';
+  ['csvBtn', 'pngBtn', 'delBtn'].forEach(id => $(id).disabled = true);
+}
 function select(id) {
-  selId = id; const r = records.find(x => x.id === id);
-  if (!r) { $('viewPanel').style.display = 'none'; refresh(); return; }
-  $('viewPanel').style.display = 'block'; $('viewTitle').textContent = r.name;
-  requestAnimationFrame(() => { view.set(r.data); });
+  const r = records.find(x => x.id === id);
+  if (!r) { clearView(); refresh(); return; }
+  selId = id; $('viewTitle').textContent = r.name; view.set(r.data);
+  ['csvBtn', 'pngBtn', 'delBtn'].forEach(id => $(id).disabled = false);
   const a = analyze(r.data);
-  $('sDur').textContent = a.dur.toFixed(1); $('sPP').textContent = a.pp.toFixed(1);
-  $('sFreq').textContent = a.freq ? a.freq.toFixed(2) : '—';
+  $('recStats').innerHTML = `<b>${a.dur.toFixed(1)}</b>초 동안 · 가장 큰 흔들림 <b>${a.maxM.toFixed(1)}</b> mg` +
+    (a.main && a.main.freq ? ` · 1초에 <b>${a.main.freq.toFixed(2)}</b>번 흔들림 (${a.main.name}축 기준)` : '');
   document.querySelectorAll('#list li').forEach((li, i) => li.classList.toggle('sel', records[i]?.id === id));
-  $('viewPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 const cur = () => records.find(x => x.id === selId);
-$('delBtn').onclick = async () => { const r = cur(); if (!r || !confirm(`"${r.name}" 기록을 지울까요? 지우면 되돌릴 수 없어요.`)) return; await Store.del(r.id); selId = null; $('viewPanel').style.display = 'none'; refresh(); };
+$('delBtn').onclick = async () => { const r = cur(); if (!r || !confirm(`"${r.name}" 기록을 지울까요? 지우면 되돌릴 수 없어요.`)) return; await Store.del(r.id); clearView(); refresh(); };
 
 function download(name, blob) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 const safe = s => s.replace(/[\\/:*?"<>|]/g, '_');
+const cell = v => v == null ? '' : v;
 $('csvBtn').onclick = () => { const r = cur(); if (!r) return;
-  const csv = '﻿시간(초),흔들림(mg)\n' + r.data.map(p => (p[0] / 1000).toFixed(4) + ',' + p[1]).join('\n');
+  const csv = '﻿시간(초),X(mg),Y(mg),Z(mg),크기(mg)\n' + r.data.map(p => [(p[0] / 1000).toFixed(4), cell(p[1]), cell(p[2]), cell(p[3]), cell(p[4])].join(',')).join('\n');
   download(safe(r.name) + '.csv', new Blob([csv], { type: 'text/csv' })); };
-$('pngBtn').onclick = () => { const r = cur(); if (!r) return; $('view').toBlob(b => download(safe(r.name) + '.png', b)); };
+$('pngBtn').onclick = () => { const r = cur(); if (!r) return;
+  view.st.legend = true; view.draw();
+  $('view').toBlob(b => download(safe(r.name) + '.png', b));
+  view.st.legend = false; view.draw(); };
 
+renderLegends(); clearView();
 Store.open().then(refresh);
 </script>
 </body>
