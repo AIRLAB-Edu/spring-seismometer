@@ -51,6 +51,10 @@
   .chip i{display:inline-block;width:14px;height:3px;border-radius:2px}
   .chip .v{font-variant-numeric:tabular-nums;color:var(--dim);min-width:44px;text-align:right}
   .chip.off{opacity:.4;text-decoration:line-through}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;border-radius:0;padding:5px 12px;font-size:13px;background:#fff}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--acc);color:#fff;font-weight:600}
   .stats-line{font-size:13px;color:var(--dim);margin:-2px 0 8px}
   .stats-line b{color:var(--text);font-variant-numeric:tabular-nums}
   #list{list-style:none;margin:0;padding:0;flex:1;overflow:auto;min-height:0}
@@ -145,12 +149,16 @@
           <button id="delBtn" class="danger" disabled>삭제</button>
         </div>
       </div>
-      <div class="ph" style="margin:-2px 0 8px">
-        <div class="stats-line" id="recStats" style="margin:0">오른쪽 목록에서 기록을 누르면 여기에 크게 보여요.</div>
+      <div class="ph" style="margin:-2px 0 6px">
+        <div class="seg" id="viewMode" role="group" aria-label="그래프 종류">
+          <button data-m="acc">흔들림 세기 (가속도, mg)</button>
+          <button data-m="disp">움직인 거리 (진폭, mm)</button>
+        </div>
         <div class="legend" id="viewLegend"></div>
       </div>
+      <div class="stats-line" id="recStats">오른쪽 목록에서 기록을 누르면 여기에 크게 보여요.</div>
       <div class="chartbox"><canvas id="view"></canvas></div>
-      <div class="hint">mg = 중력의 1000분의 1 (1000 mg = 중력 1배) · 센서를 평평하게 두면 Z가 위아래 · 그래프에서 휠: 확대, 끌기: 이동, 두 번 클릭: 처음대로 · 색 버튼을 누르면 그 선을 숨기거나 보여요</div>
+      <div class="hint">mg = 중력의 1000분의 1 (1000 mg = 중력 1배) · 움직인 거리(진폭)는 가속도로 계산한 값이라 기록의 처음과 끝 1~3초는 비워 둬요 · 센서를 평평하게 두면 Z가 위아래 · 그래프에서 휠: 확대, 끌기: 이동, 두 번 클릭: 처음대로 · 색 버튼을 누르면 그 선을 숨기거나 보여요</div>
     </section>
   </div>
 
@@ -176,6 +184,81 @@ const r2 = v => v == null ? null : Math.round(v * 100) / 100;
 const mag = (x, y, z) => r2(Math.hypot(x || 0, y || 0, z || 0));
 // 예전 기록([시간, 값])을 새 형식으로
 const normRow = p => p.length >= 5 ? p : [p[0], null, null, p[1], r2(Math.abs(p[1]))];
+
+// ---------- 가속도(mg) → 움직인 거리(변위, mm) ----------
+// 가속도를 두 번 적분하면 변위. 주파수 영역에서 -1/(2πf)² 를 곱해 계산하고,
+// 아주 느린 움직임(0.5Hz 미만)은 적분 오차가 커지므로 빼고 계산한다.
+function fft(re, im, inv) { // 제자리 radix-2 FFT
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = 2 * Math.PI / len * (inv ? 1 : -1), wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < h; k++) {
+        const a = i + k, b = a + h, tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+  if (inv) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+// fCut 보다 느린 움직임은 뺀다(두 번 적분하면 느린 오차가 크게 불어나서). 기록의 주된 흔들림 주파수의 절반으로 정함.
+function accToDisp(vals, fs, fCut) {
+  const N = vals.length; let M = 1; while (M < 2 * N) M <<= 1;
+  const re = new Float64Array(M), im = new Float64Array(M);
+  let mean = 0; for (const v of vals) mean += v; mean /= N;
+  const taper = Math.min(Math.floor(N / 10), Math.round(fs * 0.5)); // 양 끝을 부드럽게
+  for (let i = 0; i < N; i++) {
+    let w = 1;
+    if (i < taper) w = 0.5 - 0.5 * Math.cos(Math.PI * i / taper);
+    else if (i >= N - taper) w = 0.5 - 0.5 * Math.cos(Math.PI * (N - 1 - i) / taper);
+    re[i] = (vals[i] - mean) * 0.00980665 * w; // mg → m/s²
+  }
+  fft(re, im, false);
+  const fHi = fCut, fLo = fCut / 2;
+  for (let k = 0; k < M; k++) {
+    const f = (k <= M / 2 ? k : M - k) * fs / M;
+    const g = f >= fHi ? 1 : f > fLo ? 0.5 - 0.5 * Math.cos(Math.PI * (f - fLo) / (fHi - fLo)) : 0;
+    const h = f > 0 ? -g / Math.pow(2 * Math.PI * f, 2) : 0;
+    re[k] *= h; im[k] *= h;
+  }
+  fft(re, im, true);
+  const out = new Array(N);
+  for (let i = 0; i < N; i++) out[i] = Math.round(re[i] * 1e6) / 1000; // m → mm (소수 셋째 자리)
+  return out;
+}
+const sampleRate = d => d.length > 1 ? (d.length - 1) / ((d[d.length - 1][0] - d[0][0]) / 1000) : 100;
+const dispCache = new Map();
+// 결과: { rows: [시간, X, Y, Z, 크기](mm), edge: 비워 둔 앞뒤 초, f: 주된 진동수, ok: 계산 가능 여부 }
+// 기록 앞뒤 1~3초는 그 앞뒤 자료가 없어 정확히 계산할 수 없으므로 비워 둔다.
+function disp(r) {
+  if (dispCache.has(r.id)) return dispCache.get(r.id);
+  const d = r.data, fs = sampleRate(d), f = (analyze(d).main || {}).freq || 1;
+  const fCut = Math.min(2, Math.max(0.3, f * 0.5)), edge = Math.min(3, Math.max(1, 1 / fCut + 0.5));
+  const e = Math.round(edge * fs), ok = d.length > 2 * e + fs; // 가운데 1초 이상은 남아야
+  const cols = [1, 2, 3].map(i => !ok || d[0][i] == null ? null : accToDisp(d.map(p => p[i] ?? 0), fs, fCut));
+  const rows = d.map((p, j) => {
+    if (!ok || j < e || j >= d.length - e) return [p[0], null, null, null, null];
+    const x = cols[0] ? cols[0][j] : null, y = cols[1] ? cols[1][j] : null, z = cols[2] ? cols[2][j] : null;
+    return [p[0], x, y, z, Math.round(Math.hypot(x || 0, y || 0, z || 0) * 1000) / 1000];
+  });
+  const res = { rows, edge, f, fs, ok };
+  dispCache.set(r.id, res); return res;
+}
+function amplitude(D, i) { // 진폭: 한 주기씩 보며 (가장 높은 곳 - 가장 낮은 곳) / 2 의 최댓값
+  const w = Math.max(2, Math.round(D.fs / D.f)), rows = D.rows; let best = 0, any = false;
+  for (let s = 0; s + w <= rows.length; s += Math.max(1, w >> 2)) {
+    let lo = Infinity, hi = -Infinity;
+    for (let j = s; j < s + w; j++) { const v = rows[j][i]; if (v == null) { lo = Infinity; break; } if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (isFinite(lo)) { any = true; best = Math.max(best, (hi - lo) / 2); }
+  }
+  return any ? best : null;
+}
 
 // ---------- Storage (IndexedDB, falls back to memory) ----------
 const Store = (() => {
@@ -204,7 +287,7 @@ const Store = (() => {
 // ---------- Chart ----------
 function makeChart(canvas, opts = {}) {
   const ctx = canvas.getContext('2d');
-  const st = { data: [], xMin: null, xMax: null, legend: false };
+  const st = { data: [], xMin: null, xMax: null, legend: false, unit: 'mg', minRange: 5 };
   const dpr = () => window.devicePixelRatio || 1;
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -236,13 +319,13 @@ function makeChart(canvas, opts = {}) {
     }
     if (!vis.length) return;
     if (!isFinite(lo)) { lo = -1; hi = 1; }
-    const m = Math.max(Math.abs(lo), Math.abs(hi), 5) * 1.15; lo = -m; hi = m; // 0을 가운데로
+    const m = Math.max(Math.abs(lo), Math.abs(hi), st.minRange) * 1.15; lo = -m; hi = m; // 0을 가운데로
     const xs = v => L + (v - x0) / ((x1 - x0) || 1) * (W - L - R), ys = v => T + (hi - v) / (hi - lo) * (H - T - B);
     ctx.font = '11px system-ui'; ctx.lineWidth = 1;
-    const yStep = niceStep(hi - lo, Math.max(3, Math.floor((H - T - B) / 40)));
+    const yStep = niceStep(hi - lo, Math.max(3, Math.floor((H - T - B) / 40))), dec = Math.max(0, -Math.floor(Math.log10(yStep) + 1e-9));
     for (let v = Math.ceil(lo / yStep) * yStep; v <= hi; v += yStep) {
       ctx.strokeStyle = Math.abs(v) < 1e-9 ? '#aab2bf' : '#e3e7ed'; ctx.beginPath(); ctx.moveTo(L, ys(v)); ctx.lineTo(W - R, ys(v)); ctx.stroke();
-      ctx.fillStyle = '#5b6372'; ctx.textAlign = 'right'; ctx.fillText(+v.toFixed(1), L - 6, ys(v) + 4);
+      ctx.fillStyle = '#5b6372'; ctx.textAlign = 'right'; ctx.fillText((Math.abs(v) < yStep / 1e6 ? 0 : v).toFixed(dec), L - 6, ys(v) + 4);
     }
     const xStep = niceStep((x1 - x0) / 1000 || 1, Math.max(3, Math.floor((W - L) / 80)));
     for (let v = Math.ceil(x0 / 1000 / xStep) * xStep; v <= x1 / 1000; v += xStep) {
@@ -267,7 +350,7 @@ function makeChart(canvas, opts = {}) {
         ctx.fillStyle = '#1b1f27'; ctx.fillText(s.name, lx + 20, T + 15);
         lx += 20 + ctx.measureText(s.name).width + 16;
       }
-      ctx.fillStyle = '#5b6372'; ctx.fillText('단위: mg', lx, T + 15);
+      ctx.fillStyle = '#5b6372'; ctx.fillText('단위: ' + st.unit, lx, T + 15);
     }
   }
   if (opts.interactive) {
@@ -552,14 +635,28 @@ function clearView() {
   $('recStats').textContent = '오른쪽 목록에서 기록을 누르면 여기에 크게 보여요.';
   ['csvBtn', 'pngBtn', 'delBtn'].forEach(id => $(id).disabled = true);
 }
+let viewMode = 'acc';
+try { if (localStorage.getItem('seismo.viewMode') === 'disp') viewMode = 'disp'; } catch (e) {}
+function setViewMode(m) {
+  viewMode = m;
+  try { localStorage.setItem('seismo.viewMode', m); } catch (e) {}
+  document.querySelectorAll('#viewMode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  view.st.unit = m === 'disp' ? 'mm' : 'mg'; view.st.minRange = m === 'disp' ? 0.05 : 5;
+  const r = cur(); if (r) view.set(m === 'disp' ? disp(r).rows : r.data); else view.draw();
+}
+document.querySelectorAll('#viewMode button').forEach(b => b.onclick = () => setViewMode(b.dataset.m));
 function select(id) {
   const r = records.find(x => x.id === id);
   if (!r) { clearView(); refresh(); return; }
-  selId = id; $('viewTitle').textContent = r.name; view.set(r.data);
+  selId = id; $('viewTitle').textContent = r.name;
   ['csvBtn', 'pngBtn', 'delBtn'].forEach(id => $(id).disabled = false);
-  const a = analyze(r.data);
+  const a = analyze(r.data), D = disp(r);
+  let amp = null; // 가장 크게 움직인 축의 진폭
+  for (const s of SERIES.slice(0, 3)) { const v = amplitude(D, s.i); if (v != null && (!amp || v > amp.v)) amp = { v, name: s.name }; }
   $('recStats').innerHTML = `<b>${a.dur.toFixed(1)}</b>초 동안 · 가장 큰 흔들림 <b>${a.maxM.toFixed(1)}</b> mg` +
-    (a.main && a.main.freq ? ` · 1초에 <b>${a.main.freq.toFixed(2)}</b>번 흔들림 (${a.main.name}축 기준)` : '');
+    (amp ? ` · 최대 진폭 <b>${amp.v.toFixed(amp.v < 1 ? 2 : 1)}</b> mm (${amp.name}축)` : D.ok ? '' : ' · 기록이 짧아 진폭은 계산할 수 없어요 (6초 이상 기록해 주세요)') +
+    (a.main && a.main.freq ? ` · 1초에 <b>${a.main.freq.toFixed(2)}</b>번 흔들림` : '');
+  setViewMode(viewMode);
   document.querySelectorAll('#list li').forEach((li, i) => li.classList.toggle('sel', records[i]?.id === id));
 }
 const cur = () => records.find(x => x.id === selId);
@@ -572,14 +669,16 @@ function download(name, blob) {
 const safe = s => s.replace(/[\\/:*?"<>|]/g, '_');
 const cell = v => v == null ? '' : v;
 $('csvBtn').onclick = () => { const r = cur(); if (!r) return;
-  const csv = '﻿시간(초),X(mg),Y(mg),Z(mg),크기(mg)\n' + r.data.map(p => [(p[0] / 1000).toFixed(4), cell(p[1]), cell(p[2]), cell(p[3]), cell(p[4])].join(',')).join('\n');
+  const dr = disp(r).rows;
+  const head = '\ufeff시간(초),X 가속도(mg),Y 가속도(mg),Z 가속도(mg),가속도 크기(mg),X 변위(mm),Y 변위(mm),Z 변위(mm),변위 크기(mm)\n';
+  const csv = head + r.data.map((p, j) => [(p[0] / 1000).toFixed(4), cell(p[1]), cell(p[2]), cell(p[3]), cell(p[4]), cell(dr[j][1]), cell(dr[j][2]), cell(dr[j][3]), cell(dr[j][4])].join(',')).join('\n');
   download(safe(r.name) + '.csv', new Blob([csv], { type: 'text/csv' })); };
 $('pngBtn').onclick = () => { const r = cur(); if (!r) return;
   view.st.legend = true; view.draw();
-  $('view').toBlob(b => download(safe(r.name) + '.png', b));
+  $('view').toBlob(b => download(safe(r.name) + (viewMode === 'disp' ? ' (진폭)' : ' (가속도)') + '.png', b));
   view.st.legend = false; view.draw(); };
 
-renderLegends(); clearView();
+renderLegends(); clearView(); setViewMode(viewMode);
 
 // ---------- 비밀번호 (배포할 때 GitHub 시크릿 SITE_PASSWORD 로 만든 해시가 아래에 들어감) ----------
 const PW_HASH = '__PW_HASH__', PW_SALT = 'spring-seismometer:';
