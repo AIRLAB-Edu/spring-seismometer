@@ -5,34 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>스프링 지진계</title>
 <style>
-  :root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--text:#e6e8ee;--dim:#8a93a6;--acc:#4fc3f7;--rec:#ff5252;--ok:#66bb6a}
+  :root{color-scheme:light;--bg:#ffffff;--panel:#ffffff;--soft:#f6f8fa;--line:#dfe3e9;--text:#1b1f27;--dim:#5b6372;--acc:#0a6fb0;--rec:#d93025;--ok:#1e8e3e;--hover:#f1f4f8;--sel:#e8f2fb}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--text)}
   header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
   h1{font-size:18px;margin:0 12px 0 0;font-weight:600}
   .status{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:6px}
-  .dot{width:9px;height:9px;border-radius:50%;background:#555}
+  .dot{width:9px;height:9px;border-radius:50%;background:#b0b6c0}
   .dot.on{background:var(--ok)} .dot.rec{background:var(--rec);animation:blink 1s infinite}
   @keyframes blink{50%{opacity:.3}}
-  button,input{font:inherit;font-size:14px;border-radius:8px;border:1px solid var(--line);background:#20242d;color:var(--text);padding:7px 12px}
+  button,input{font:inherit;font-size:14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--text);padding:7px 12px}
   button{cursor:pointer} button:hover{border-color:var(--acc)}
-  button.primary{background:var(--acc);color:#0b0d10;border-color:var(--acc);font-weight:600}
+  button.primary{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
   button.big{font-size:16px;padding:10px 18px}
   button.rec{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:600}
-  button.danger{color:#ff8a80} button:disabled{opacity:.4;cursor:not-allowed}
+  button.danger{color:#c5221f} button:disabled{opacity:.4;cursor:not-allowed}
 
   .guide{padding:16px 20px 0}
   .steps{display:flex;gap:8px;margin:0;padding:0;list-style:none;flex-wrap:wrap}
   .steps li{flex:1;min-width:210px;margin:0;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--dim);font-size:14px;line-height:1.5;cursor:default}
   .steps li:hover{background:var(--panel)}
-  .steps li b{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#262b36;color:var(--text);align-items:center;justify-content:center;font-size:12px;margin-right:8px}
-  .steps li.now{border-color:var(--acc);color:var(--text)} .steps li.now b{background:var(--acc);color:#0b0d10}
-  .steps li.done b{background:var(--ok);color:#0b0d10}
+  .steps li b{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#e9ecf1;color:var(--text);align-items:center;justify-content:center;font-size:12px;margin-right:8px}
+  .steps li.now{border-color:var(--acc);color:var(--text)} .steps li.now b{background:var(--acc);color:#fff}
+  .steps li.done b{background:var(--ok);color:#fff}
   .msg{display:none;margin-top:10px;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.6;border:1px solid}
   .msg.show{display:block}
-  .msg.info{border-color:#2b4b5e;background:#132029}
-  .msg.warn{border-color:#5e4b2b;background:#2a2213}
-  .msg.error{border-color:#5e2b2b;background:#2a1515}
+  .msg.info{border-color:#b6d6ef;background:#eef6fc}
+  .msg.warn{border-color:#ecd29a;background:#fff8e6}
+  .msg.error{border-color:#f0b8b4;background:#fdeeed}
   .msg strong{display:block;margin-bottom:2px}
   .msg button{margin-top:8px}
 
@@ -40,15 +40,15 @@
   @media(max-width:900px){main{grid-template-columns:1fr}}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
   .panel h2{font-size:14px;margin:0 0 10px;color:var(--dim);font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-  canvas{width:100%;height:320px;display:block;border-radius:8px;background:#0c0e12}
+  canvas{width:100%;height:320px;display:block;border-radius:8px;background:var(--soft)}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-  .stat{background:#0c0e12;border-radius:8px;padding:8px 10px}
+  .stat{background:var(--soft);border-radius:8px;padding:8px 10px}
   .stat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
   .stat span{font-size:12px;color:var(--dim)}
   ul{list-style:none;margin:0;padding:0;max-height:640px;overflow:auto}
   li{padding:10px;border-radius:8px;border:1px solid transparent;cursor:pointer;margin-bottom:4px}
-  li:hover{background:#1e222b} li.sel{border-color:var(--acc);background:#1a2530}
+  li:hover{background:var(--hover)} li.sel{border-color:var(--acc);background:var(--sel)}
   li .n{font-weight:600;font-size:14px;word-break:break-all} li .m{font-size:12px;color:var(--dim);margin-top:2px}
   .empty{color:var(--dim);font-size:13px;padding:10px;line-height:1.5}
   .hint{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5}
@@ -138,7 +138,7 @@ const Store = (() => {
 // ---------- Chart ----------
 function makeChart(canvas, opts = {}) {
   const ctx = canvas.getContext('2d');
-  const st = { data: [], xMin: null, xMax: null, color: opts.color || '#4fc3f7' };
+  const st = { data: [], xMin: null, xMax: null, color: opts.color || '#0a6fb0' };
   function resize() {
     const dpr = window.devicePixelRatio || 1, r = canvas.getBoundingClientRect();
     canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -150,11 +150,11 @@ function makeChart(canvas, opts = {}) {
   function draw() {
     const W = canvas.clientWidth, H = canvas.clientHeight, L = 56, R = 12, T = 12, B = 28;
     if (canvas.width !== Math.round(W * (window.devicePixelRatio || 1))) resize(); // 숨겨져 있다 보이게 된 경우
-    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#f6f8fa'; ctx.fillRect(0, 0, W, H); // 그림으로 저장할 때도 흰 배경
     const d = st.data;
     if (!d.length) {
       const txt = opts.emptyText || '데이터 없음'; let fs = 15;
-      ctx.fillStyle = '#7b8496'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#5b6372'; ctx.textAlign = 'center';
       do { ctx.font = fs + 'px system-ui'; } while (ctx.measureText(txt).width > W - 24 && --fs > 10);
       ctx.fillText(txt, W / 2, H / 2); return;
     }
@@ -167,13 +167,13 @@ function makeChart(canvas, opts = {}) {
     ctx.font = '11px system-ui'; ctx.lineWidth = 1;
     const ys_ = niceStep(hi - lo, 6);
     for (let v = Math.ceil(lo / ys_) * ys_; v <= hi; v += ys_) {
-      ctx.strokeStyle = Math.abs(v) < 1e-9 ? '#3a4150' : '#1d212a'; ctx.beginPath(); ctx.moveTo(L, ys(v)); ctx.lineTo(W - R, ys(v)); ctx.stroke();
-      ctx.fillStyle = '#7b8496'; ctx.textAlign = 'right'; ctx.fillText(+v.toFixed(1), L - 6, ys(v) + 4);
+      ctx.strokeStyle = Math.abs(v) < 1e-9 ? '#aab2bf' : '#e3e7ed'; ctx.beginPath(); ctx.moveTo(L, ys(v)); ctx.lineTo(W - R, ys(v)); ctx.stroke();
+      ctx.fillStyle = '#5b6372'; ctx.textAlign = 'right'; ctx.fillText(+v.toFixed(1), L - 6, ys(v) + 4);
     }
     const xsStep = niceStep((x1 - x0) / 1000 || 1, 8);
     for (let v = Math.ceil(x0 / 1000 / xsStep) * xsStep; v <= x1 / 1000; v += xsStep) {
-      ctx.strokeStyle = '#1d212a'; ctx.beginPath(); ctx.moveTo(xs(v * 1000), T); ctx.lineTo(xs(v * 1000), H - B); ctx.stroke();
-      ctx.fillStyle = '#7b8496'; ctx.textAlign = 'center'; ctx.fillText(+v.toFixed(2) + '초', xs(v * 1000), H - 10);
+      ctx.strokeStyle = '#e3e7ed'; ctx.beginPath(); ctx.moveTo(xs(v * 1000), T); ctx.lineTo(xs(v * 1000), H - B); ctx.stroke();
+      ctx.fillStyle = '#5b6372'; ctx.textAlign = 'center'; ctx.fillText(+v.toFixed(2) + '초', xs(v * 1000), H - 10);
     }
     ctx.strokeStyle = st.color; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath();
     const step = Math.max(1, Math.floor(vis.length / ((W - L) * 2)));
@@ -209,7 +209,7 @@ function makeChart(canvas, opts = {}) {
 const $ = id => document.getElementById(id);
 const BAUD = 115200, WINDOW_MS = 10000;
 const live = makeChart($('live'), { emptyText: '아두이노를 연결하면 여기에 흔들림이 그려져요' });
-const view = makeChart($('view'), { interactive: true, color: '#ffb74d' });
+const view = makeChart($('view'), { interactive: true, color: '#d46b08' });
 let port = null, reader = null, loopDone = null, closing = false, gotData = false, noDataTimer = null;
 let liveData = [], recording = null, t0 = null, records = [], selId = null;
 
