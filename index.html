@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스프링 지진계</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--text:#e6e8ee;--dim:#8a93a6;--acc:#4fc3f7;--rec:#ff5252;--ok:#66bb6a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--text)}
+  header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  h1{font-size:18px;margin:0 12px 0 0;font-weight:600}
+  .status{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#555}
+  .dot.on{background:var(--ok)} .dot.rec{background:var(--rec);animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.3}}
+  button,select,input{font:inherit;font-size:14px;border-radius:8px;border:1px solid var(--line);background:#20242d;color:var(--text);padding:7px 12px}
+  button{cursor:pointer} button:hover{border-color:var(--acc)}
+  button.primary{background:var(--acc);color:#0b0d10;border-color:var(--acc);font-weight:600}
+  button.rec{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:600}
+  button.danger{color:#ff8a80} button:disabled{opacity:.4;cursor:not-allowed}
+  main{display:grid;grid-template-columns:1fr 300px;gap:16px;padding:16px 20px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .panel h2{font-size:14px;margin:0 0 10px;color:var(--dim);font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  canvas{width:100%;height:320px;display:block;border-radius:8px;background:#0c0e12}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .stat{background:#0c0e12;border-radius:8px;padding:8px 10px}
+  .stat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:12px;color:var(--dim)}
+  ul{list-style:none;margin:0;padding:0;max-height:640px;overflow:auto}
+  li{padding:10px;border-radius:8px;border:1px solid transparent;cursor:pointer;margin-bottom:4px}
+  li:hover{background:#1e222b} li.sel{border-color:var(--acc);background:#1a2530}
+  li .n{font-weight:600;font-size:14px;word-break:break-all} li .m{font-size:12px;color:var(--dim);margin-top:2px}
+  .empty{color:var(--dim);font-size:13px;padding:10px}
+  .hint{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5}
+  #viewPanel{display:none;margin-top:16px}
+  input#nameInput{flex:1;min-width:160px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌊 스프링 지진계</h1>
+  <select id="baud"><option>9600</option><option>57600</option><option selected>115200</option></select>
+  <button id="connectBtn" class="primary">아두이노 연결</button>
+  <div class="status"><div id="dot" class="dot"></div><span id="statusText">연결 안 됨</span></div>
+</header>
+
+<main>
+  <section>
+    <div class="panel">
+      <h2><span>실시간 (최근 <select id="windowSel" style="padding:2px 6px;font-size:12px"><option value="5">5</option><option value="10" selected>10</option><option value="30">30</option></select> 초)</span><span id="liveVal">— mg</span></h2>
+      <canvas id="live"></canvas>
+      <div class="row">
+        <input id="nameInput" placeholder="기록 이름 (예: 추 100g, 손으로 당김)">
+        <button id="recBtn" class="rec" disabled>● 기록 시작</button>
+        <span id="recInfo" class="status"></span>
+      </div>
+      <div class="hint">아두이노가 한 줄에 값 하나(<code>123.4</code>) 또는 <code>시간ms,값</code>을 보내면 됩니다. 크롬/엣지 PC 브라우저에서 동작해요.</div>
+    </div>
+
+    <div class="panel" id="viewPanel">
+      <h2>
+        <span id="viewTitle">기록</span>
+        <span class="row" style="margin:0">
+          <button id="renameBtn">이름 변경</button>
+          <button id="csvBtn">CSV 추출</button>
+          <button id="pngBtn">PNG 저장</button>
+          <button id="delBtn" class="danger">삭제</button>
+        </span>
+      </h2>
+      <canvas id="view"></canvas>
+      <div class="stats">
+        <div class="stat"><b id="sDur">—</b><span>길이 (s)</span></div>
+        <div class="stat"><b id="sPP">—</b><span>피크-피크 (mg)</span></div>
+        <div class="stat"><b id="sFreq">—</b><span>주파수 (Hz)</span></div>
+        <div class="stat"><b id="sRate">—</b><span>샘플링 (Hz)</span></div>
+      </div>
+      <div class="hint">그래프 위에서 마우스 휠 = 확대/축소, 드래그 = 이동, 더블클릭 = 전체 보기</div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <h2><span>저장된 기록</span><button id="csvAllBtn" style="padding:3px 8px;font-size:12px">전체 CSV</button></h2>
+    <ul id="list"></ul>
+  </aside>
+</main>
+
+<script>
+// ---------- Storage (IndexedDB, falls back to memory) ----------
+const Store = (() => {
+  let db = null, mem = [];
+  const open = () => new Promise(res => {
+    try {
+      const r = indexedDB.open('seismo', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('records', { keyPath: 'id' });
+      r.onsuccess = () => { db = r.result; res(); };
+      r.onerror = () => res();
+    } catch (e) { res(); }
+  });
+  const tx = (mode, fn) => new Promise((res, rej) => {
+    const t = db.transaction('records', mode); const s = t.objectStore('records');
+    const r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error);
+  });
+  return {
+    open,
+    async all() { if (!db) return mem.slice(); return (await tx('readonly', s => s.getAll())) || []; },
+    async put(rec) { if (!db) { mem = mem.filter(r => r.id !== rec.id); mem.push(rec); return; } await tx('readwrite', s => s.put(rec)); },
+    async del(id) { if (!db) { mem = mem.filter(r => r.id !== id); return; } await tx('readwrite', s => s.delete(id)); },
+    get persistent() { return !!db; }
+  };
+})();
+
+// ---------- Chart ----------
+function makeChart(canvas, opts = {}) {
+  const ctx = canvas.getContext('2d');
+  const st = { data: [], xMin: null, xMax: null, color: opts.color || '#4fc3f7' };
+  function resize() {
+    const dpr = window.devicePixelRatio || 1, r = canvas.getBoundingClientRect();
+    canvas.width = r.width * dpr; canvas.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function niceStep(range, n) {
+    const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  }
+  function draw() {
+    const W = canvas.clientWidth, H = canvas.clientHeight, L = 56, R = 12, T = 12, B = 28;
+    ctx.clearRect(0, 0, W, H);
+    const d = st.data; if (!d.length) { ctx.fillStyle = '#555'; ctx.font = '13px system-ui'; ctx.fillText(opts.emptyText || '데이터 없음', L, H / 2); return; }
+    const x0 = st.xMin ?? d[0][0], x1 = st.xMax ?? d[d.length - 1][0];
+    let lo = Infinity, hi = -Infinity, vis = [];
+    for (const p of d) if (p[0] >= x0 && p[0] <= x1) { vis.push(p); if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
+    if (!vis.length) return;
+    const m = Math.max(Math.abs(lo), Math.abs(hi), 5) * 1.15; lo = -m; hi = m; // symmetric around 0
+    const xs = v => L + (v - x0) / ((x1 - x0) || 1) * (W - L - R), ys = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    ctx.font = '11px system-ui'; ctx.lineWidth = 1;
+    const ys_ = niceStep(hi - lo, 6);
+    for (let v = Math.ceil(lo / ys_) * ys_; v <= hi; v += ys_) {
+      ctx.strokeStyle = Math.abs(v) < 1e-9 ? '#3a4150' : '#1d212a'; ctx.beginPath(); ctx.moveTo(L, ys(v)); ctx.lineTo(W - R, ys(v)); ctx.stroke();
+      ctx.fillStyle = '#7b8496'; ctx.textAlign = 'right'; ctx.fillText(+v.toFixed(1), L - 6, ys(v) + 4);
+    }
+    const xsStep = niceStep((x1 - x0) / 1000 || 1, 8);
+    for (let v = Math.ceil(x0 / 1000 / xsStep) * xsStep; v <= x1 / 1000; v += xsStep) {
+      ctx.strokeStyle = '#1d212a'; ctx.beginPath(); ctx.moveTo(xs(v * 1000), T); ctx.lineTo(xs(v * 1000), H - B); ctx.stroke();
+      ctx.fillStyle = '#7b8496'; ctx.textAlign = 'center'; ctx.fillText(+v.toFixed(2) + 's', xs(v * 1000), H - 10);
+    }
+    ctx.strokeStyle = st.color; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath();
+    const step = Math.max(1, Math.floor(vis.length / ((W - L) * 2)));
+    for (let i = 0; i < vis.length; i += step) { const p = vis[i]; i ? ctx.lineTo(xs(p[0]), ys(p[1])) : ctx.moveTo(xs(p[0]), ys(p[1])); }
+    ctx.stroke();
+  }
+  if (opts.interactive) {
+    canvas.addEventListener('wheel', e => {
+      if (!st.data.length) return; e.preventDefault();
+      const d = st.data, full0 = d[0][0], full1 = d[d.length - 1][0];
+      const x0 = st.xMin ?? full0, x1 = st.xMax ?? full1, r = canvas.getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (e.clientX - r.left - 56) / (r.width - 68)));
+      const c = x0 + frac * (x1 - x0), k = e.deltaY > 0 ? 1.25 : 0.8;
+      let n0 = c - (c - x0) * k, n1 = c + (x1 - c) * k;
+      if (n1 - n0 < 100) return; st.xMin = Math.max(full0, n0); st.xMax = Math.min(full1, n1); draw();
+    }, { passive: false });
+    let drag = null;
+    canvas.addEventListener('mousedown', e => { if (st.data.length) drag = { x: e.clientX, x0: st.xMin ?? st.data[0][0], x1: st.xMax ?? st.data[st.data.length - 1][0] }; });
+    window.addEventListener('mouseup', () => drag = null);
+    window.addEventListener('mousemove', e => {
+      if (!drag) return; const d = st.data, w = canvas.getBoundingClientRect().width - 68;
+      let dx = -(e.clientX - drag.x) / w * (drag.x1 - drag.x0), span = drag.x1 - drag.x0;
+      let n0 = Math.max(d[0][0], Math.min(d[d.length - 1][0] - span, drag.x0 + dx));
+      st.xMin = n0; st.xMax = n0 + span; draw();
+    });
+    canvas.addEventListener('dblclick', () => { st.xMin = st.xMax = null; draw(); });
+  }
+  resize(); window.addEventListener('resize', () => { resize(); draw(); });
+  return { st, draw, set(data) { st.data = data; st.xMin = st.xMax = null; draw(); } };
+}
+
+// ---------- State ----------
+const $ = id => document.getElementById(id);
+const live = makeChart($('live'), { emptyText: '아두이노를 연결하세요' });
+const view = makeChart($('view'), { interactive: true, color: '#ffb74d' });
+let port = null, reader = null, buf = [], liveData = [], recording = null, t0 = null, records = [], selId = null;
+
+// ---------- Serial ----------
+$('connectBtn').onclick = async () => {
+  if (port) { await disconnect(); return; }
+  if (!('serial' in navigator)) { alert('이 브라우저는 Web Serial을 지원하지 않아요.\nPC용 Chrome 또는 Edge에서 열어주세요.'); return; }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: +$('baud').value });
+    setStatus('on', '연결됨'); $('connectBtn').textContent = '연결 해제'; $('recBtn').disabled = false;
+    readLoop();
+  } catch (e) { port = null; if (e.name !== 'NotFoundError') alert('연결 실패: ' + e.message); }
+};
+async function disconnect() {
+  if (recording) stopRec();
+  try { await reader?.cancel(); } catch (e) {}
+  try { await port?.close(); } catch (e) {}
+  port = null; setStatus('', '연결 안 됨'); $('connectBtn').textContent = '아두이노 연결'; $('recBtn').disabled = true;
+}
+async function readLoop() {
+  const dec = new TextDecoder(); let line = '';
+  while (port && port.readable) {
+    reader = port.readable.getReader();
+    try {
+      while (true) {
+        const { value, done } = await reader.read(); if (done) break;
+        line += dec.decode(value, { stream: true });
+        let i; while ((i = line.indexOf('\n')) >= 0) { handle(line.slice(0, i).trim()); line = line.slice(i + 1); }
+      }
+    } catch (e) { /* device lost */ } finally { reader.releaseLock(); }
+    if (port && !port.readable) break;
+  }
+  if (port) disconnect();
+}
+function handle(s) {
+  if (!s) return;
+  const parts = s.split(/[,\s\t]+/).map(Number).filter(n => !isNaN(n));
+  if (!parts.length) return;
+  let t, v;
+  if (parts.length >= 2) { t = parts[0]; v = parts[1]; } else { t = performance.now(); v = parts[0]; }
+  if (t0 === null || t < t0 - 1000) { t0 = t; liveData = []; }
+  const tr = t - t0;
+  liveData.push([tr, v]);
+  const win = +$('windowSel').value * 1000;
+  while (liveData.length && liveData[0][0] < tr - win) liveData.shift();
+  if (recording) { if (recording.start === null) recording.start = tr; recording.data.push([+(tr - recording.start).toFixed(1), v]); }
+  pendingVal = v;
+}
+let pendingVal = null;
+function frame() {
+  if (liveData.length) {
+    const tr = liveData[liveData.length - 1][0], win = +$('windowSel').value * 1000;
+    live.st.data = liveData; live.st.xMin = Math.max(0, tr - win); live.st.xMax = Math.max(win, tr); live.draw();
+  }
+  if (pendingVal !== null) $('liveVal').textContent = pendingVal.toFixed(1) + ' mg';
+  if (recording) $('recInfo').textContent = `${(recording.data.length ? recording.data[recording.data.length - 1][0] / 1000 : 0).toFixed(1)}s · ${recording.data.length} 샘플`;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function setStatus(cls, txt) { $('dot').className = 'dot ' + cls; $('statusText').textContent = txt; }
+
+// ---------- Recording ----------
+$('recBtn').onclick = () => recording ? stopRec() : startRec();
+function startRec() {
+  recording = { start: null, data: [] };
+  $('recBtn').textContent = '■ 기록 중지'; setStatus('rec', '기록 중');
+}
+async function stopRec() {
+  const r = recording; recording = null;
+  $('recBtn').textContent = '● 기록 시작'; $('recInfo').textContent = ''; setStatus(port ? 'on' : '', port ? '연결됨' : '연결 안 됨');
+  if (!r || r.data.length < 2) return;
+  const now = new Date();
+  const name = $('nameInput').value.trim() || `기록 ${now.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+  const rec = { id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 6), name, created: now.toISOString(), data: r.data };
+  await Store.put(rec); $('nameInput').value = '';
+  await refresh(); select(rec.id);
+}
+
+// ---------- Analysis ----------
+function analyze(d) {
+  const n = d.length, dur = (d[n - 1][0] - d[0][0]) / 1000;
+  let lo = Infinity, hi = -Infinity, mean = 0;
+  for (const p of d) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); mean += p[1]; }
+  mean /= n;
+  // frequency from upward zero crossings (with hysteresis)
+  const thr = (hi - lo) * 0.1; let state = 0, cross = [];
+  for (const p of d) {
+    const v = p[1] - mean;
+    if (state <= 0 && v > thr) { if (state === -1) cross.push(p[0]); state = 1; }
+    else if (state >= 0 && v < -thr) state = -1;
+  }
+  const freq = cross.length >= 2 ? (cross.length - 1) / ((cross[cross.length - 1] - cross[0]) / 1000) : null;
+  return { dur, pp: hi - lo, freq, rate: dur > 0 ? (n - 1) / dur : null };
+}
+
+// ---------- List / view ----------
+async function refresh() {
+  records = (await Store.all()).sort((a, b) => b.created.localeCompare(a.created));
+  const ul = $('list'); ul.innerHTML = '';
+  if (!records.length) { ul.innerHTML = '<div class="empty">아직 기록이 없어요.<br>연결 후 ● 기록 시작을 눌러보세요.</div>'; }
+  for (const r of records) {
+    const li = document.createElement('li'); if (r.id === selId) li.className = 'sel';
+    const dur = r.data.length ? (r.data[r.data.length - 1][0] / 1000).toFixed(1) : 0;
+    li.innerHTML = `<div class="n"></div><div class="m">${new Date(r.created).toLocaleString('ko-KR')} · ${dur}s</div>`;
+    li.querySelector('.n').textContent = r.name;
+    li.onclick = () => select(r.id); ul.appendChild(li);
+  }
+  if (!Store.persistent) ul.insertAdjacentHTML('beforeend', '<div class="empty">⚠ 이 환경에선 브라우저 저장이 안 돼서 새로고침하면 사라져요. CSV로 추출해 두세요.</div>');
+}
+function select(id) {
+  selId = id; const r = records.find(x => x.id === id);
+  if (!r) { $('viewPanel').style.display = 'none'; refresh(); return; }
+  $('viewPanel').style.display = 'block'; $('viewTitle').textContent = r.name;
+  requestAnimationFrame(() => { view.set(r.data); });
+  const a = analyze(r.data);
+  $('sDur').textContent = a.dur.toFixed(2); $('sPP').textContent = a.pp.toFixed(1);
+  $('sFreq').textContent = a.freq ? a.freq.toFixed(2) : '—'; $('sRate').textContent = a.rate ? a.rate.toFixed(0) : '—';
+  document.querySelectorAll('#list li').forEach((li, i) => li.classList.toggle('sel', records[i]?.id === id));
+  $('viewPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+const cur = () => records.find(x => x.id === selId);
+$('delBtn').onclick = async () => { const r = cur(); if (!r || !confirm(`"${r.name}" 기록을 삭제할까요?`)) return; await Store.del(r.id); selId = null; $('viewPanel').style.display = 'none'; refresh(); };
+$('renameBtn').onclick = async () => { const r = cur(); if (!r) return; const n = prompt('새 이름', r.name); if (!n || !n.trim()) return; r.name = n.trim(); await Store.put(r); await refresh(); select(r.id); };
+
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const safe = s => s.replace(/[\\/:*?"<>|]/g, '_');
+$('csvBtn').onclick = () => { const r = cur(); if (!r) return;
+  const csv = '﻿time_s,accel_mg\n' + r.data.map(p => (p[0] / 1000).toFixed(4) + ',' + p[1]).join('\n');
+  download(safe(r.name) + '.csv', new Blob([csv], { type: 'text/csv' })); };
+$('pngBtn').onclick = () => { const r = cur(); if (!r) return; $('view').toBlob(b => download(safe(r.name) + '.png', b)); };
+$('csvAllBtn').onclick = () => { if (!records.length) return;
+  const csv = '﻿record,created,time_s,accel_mg\n' + records.map(r => r.data.map(p => `"${r.name.replace(/"/g, '""')}",${r.created},${(p[0] / 1000).toFixed(4)},${p[1]}`).join('\n')).join('\n');
+  download('지진계_전체기록.csv', new Blob([csv], { type: 'text/csv' })); };
+
+Store.open().then(refresh);
+</script>
+</body>
+</html>
